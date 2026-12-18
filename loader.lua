@@ -1,8 +1,9 @@
 --[[
-	BY POLO HUB V5.2 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.3 — "By Ori889911 And Polo" (iOS Glass Edition)
 
 - Re-execute safe: cleans up previous hub instance, connections, loops & world objects.
-- Long-range TP: StreamingEnabled stream request + retry + velocity reset + fly-safe.
+- Long-range TP: multi-anchor lookup, StreamingEnabled stream request, retries & velocity reset.
+- No hardcoded GitHub loader URL inside the script (optional via envStore.POLO_LOADER_URL).
 - 5 built-in DESIGNS, Smooth tab animations, Shooters, Players, Travel & Solo Hop.
 
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
@@ -20,8 +21,7 @@ local HttpService = game:GetService("HttpService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "5.2"
-local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
+local VERSION = "5.3"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
@@ -35,6 +35,9 @@ local function GetEnvStore()
 end
 
 local envStore = GetEnvStore()
+local LOADER_URL = (type(envStore.POLO_LOADER_URL) == "string" and envStore.POLO_LOADER_URL ~= "")
+	and envStore.POLO_LOADER_URL
+	or ""
 
 -- Cleanly destroy any previously running hub instance before re-executing
 if type(envStore.POLO_HUB_EXIT) == "function" then
@@ -657,38 +660,52 @@ local function ResetCharVelocity(char)
 	end
 end
 
-local function TeleportToPlayer(targetPlr, onStatus)
-	if not targetPlr or targetPlr == Player then return false end
-	local char, hum, hrp = Parts()
-	if not char or not hum or not hrp then return false end
-
+local function GetTargetAnchor(targetPlr)
 	local tChar = targetPlr.Character
-	local tHrp = tChar and (tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChildWhichIsA("BasePart"))
-	if not tHrp then
+	if not tChar then return nil, "no character" end
+	local anchor = tChar:FindFirstChild("HumanoidRootPart")
+		or tChar.PrimaryPart
+		or tChar:FindFirstChild("UpperTorso")
+		or tChar:FindFirstChild("Torso")
+		or tChar:FindFirstChild("Head")
+	if anchor and anchor:IsA("BasePart") then
+		return anchor, nil
+	end
+	return nil, "character not ready"
+end
+
+local function TeleportToPlayer(targetPlr, onStatus)
+	if not targetPlr or targetPlr == Player then return false, "invalid target" end
+	local char, hum, hrp = Parts()
+	if not char or not hum or not hrp then return false, "local character not ready" end
+
+	local anchor, reason = GetTargetAnchor(targetPlr)
+	if not anchor then
 		if onStatus then onStatus("Waiting for " .. targetPlr.Name .. " stream...") end
 		StreamAroundPos(workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or hrp.Position)
-		tChar = targetPlr.Character
-		tHrp = tChar and (tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChildWhichIsA("BasePart"))
-		if not tHrp then return false end
+		task.wait(0.2)
+		anchor, reason = GetTargetAnchor(targetPlr)
+		if not anchor then
+			return false, reason or "character not ready"
+		end
 	end
 
 	if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
 
-	local targetPos = tHrp.Position
+	local targetPos = anchor.Position
 	StreamAroundPos(targetPos)
 
 	local wasFly = flying
 	if wasFly then StopFly() end
 
-	local dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (tHrp.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
-	for attempt = 1, 3 do
+	local dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (anchor.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
+	for _ = 1, 3 do
 		char:PivotTo(dest)
 		ResetCharVelocity(char)
-		local freshChar = targetPlr.Character
-		local freshHrp = freshChar and freshChar:FindFirstChild("HumanoidRootPart")
-		if freshHrp then
-			targetPos = freshHrp.Position
-			dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (freshHrp.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
+		local freshAnchor = GetTargetAnchor(targetPlr)
+		if freshAnchor then
+			targetPos = freshAnchor.Position
+			dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (freshAnchor.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
 		end
 		if (hrp.Position - targetPos).Magnitude < 16 then
 			break
@@ -701,7 +718,7 @@ local function TeleportToPlayer(targetPlr, onStatus)
 			if not exited then StartFly() end
 		end)
 	end
-	return true
+	return true, nil
 end
 
 ---------------------------------------------------------------------
@@ -722,6 +739,7 @@ local function GetHttpRequest()
 end
 
 local function QueueSelfOnTeleport()
+	if LOADER_URL == "" then return false end
 	local q = queue_on_teleport
 		or (syn and syn.queue_on_teleport)
 		or (fluxus and fluxus.queue_on_teleport)
@@ -882,13 +900,13 @@ UpdatePrivateDesc = function()
 	if not (o and o.Row) then return end
 	local others = math.max(0, #Players:GetPlayers() - 1)
 	if not privateMode then
-		o.Row.Desc.Text = "Takes you to a solo public server and auto-reloads. (" .. tostring(others) .. " others here)"
+		o.Row.Desc.Text = "Takes you to a solo public server. (" .. tostring(others) .. " others here)"
 	elseif IsSoloServer() then
-		o.Row.Desc.Text = "Private mode on. Solo server & auto-reload queued."
+		o.Row.Desc.Text = "Private mode on. Solo server active."
 	elseif ui.allowOthers and ui.allowOthers.Get and ui.allowOthers.Get() then
 		o.Row.Desc.Text = "Open to people. " .. tostring(others) .. " other player(s) allowed."
 	else
-		o.Row.Desc.Text = "Locked: hopping to a solo server & auto-reloading..."
+		o.Row.Desc.Text = "Locked: hopping to a solo server..."
 	end
 end
 
@@ -1037,7 +1055,7 @@ do
 		end
 	end)
 	Track(UIS.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
@@ -1652,12 +1670,12 @@ local function BuildPlayerRow(targetPlr)
 	tpBtn.MouseButton1Click:Connect(function()
 		playersStatusRow.Desc.Text = "Teleporting to " .. targetPlr.Name .. "..."
 		task.spawn(function()
-			local ok = TeleportToPlayer(targetPlr, function(msg)
+			local ok, reason = TeleportToPlayer(targetPlr, function(msg)
 				playersStatusRow.Desc.Text = msg
 			end)
 			playersStatusRow.Desc.Text = ok
 				and ("Teleported to " .. targetPlr.Name .. ".")
-				or ("Could not TP to " .. targetPlr.Name .. " (character not ready).")
+				or ("Could not TP to " .. targetPlr.Name .. " (" .. tostring(reason or "character not ready") .. ").")
 		end)
 	end)
 end
@@ -1698,13 +1716,13 @@ ActionRow(lWorld, "Warp to BY POLO World", "Tunnel into the sky arena. Your spot
 ActionRow(lWorld, "Return to previous spot", "Warp back to where you left.", ReturnBack, false)
 
 local lServer = CreateList(pWorld)
-ui.privateMode = ToggleRow(lServer, "Private mode", "Takes you to a solo public server and auto-reloads.", function(v)
+ui.privateMode = ToggleRow(lServer, "Private mode", "Takes you to a solo public server.", function(v)
 	SetPrivateMode(v)
 end)
 ui.allowOthers = ToggleRow(lServer, "Allow others", "When on, stops auto-hopping when other players join.", function(v)
 	SetAllowOthers(v)
 end)
-ActionRow(lServer, "Hop to solo server", "Find the lowest-population public server & auto-reload.", function()
+ActionRow(lServer, "Hop to solo server", "Find the lowest-population public server.", function()
 	HopToSoloServer()
 	UpdatePrivateDesc()
 end, false)
@@ -1890,4 +1908,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V5.2 LOADED!")
+print("BY POLO HUB V5.3 LOADED!")
