@@ -1,5 +1,5 @@
 --[[
-	BY POLO HUB V4.1 (iOS Glass Edition)
+	BY POLO HUB V4.2 (iOS Glass Edition)
 	Flat/Glass dark UI: Movement, Flight, Survival, Travel, Appearance, Settings.
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
@@ -16,7 +16,7 @@ local HttpService = game:GetService("HttpService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "4.1"
+local VERSION = "4.2"
 local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
@@ -830,9 +830,9 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- title bar (glass, zero rainbow on Logo & Title)
+-- title bar (transparent so Inner's rounded corners show cleanly)
 local TitleBar = New("Frame", {
-	Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = TITLEBG, BackgroundTransparency = 0.25, BorderSizePixel = 0,
+	Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = TITLEBG, BackgroundTransparency = 1, BorderSizePixel = 0,
 }, Inner)
 New("Frame", {
 	Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1),
@@ -890,7 +890,7 @@ local CloseBtn = TitleBtn("✕", -52)
 local SIDE_W = 228
 local Side = New("Frame", {
 	Size = UDim2.new(0, SIDE_W, 1, -56), Position = UDim2.fromOffset(0, 56),
-	BackgroundColor3 = SIDEBG, BackgroundTransparency = 0.32, BorderSizePixel = 0, ClipsDescendants = true,
+	BackgroundColor3 = SIDEBG, BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true,
 }, Inner)
 
 local SearchFrame = New("Frame", {
@@ -1086,7 +1086,7 @@ local function ActionRow(list, title, desc, onClick, primary)
 		BorderSizePixel = 0,
 		LayoutOrder = (listOrder + 100),
 	}, list)
-	New("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6) }, wrap)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 16) }, wrap)
 
 	local r = New("TextButton", {
 		Size = UDim2.fromScale(1, 1),
@@ -1377,4 +1377,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V4.1 LOADED!")
+print("BY POLO HUB V4.2 LOADED!")
