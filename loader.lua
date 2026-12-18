@@ -1,11 +1,11 @@
 --[[
-	BY POLO HUB V5.0 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.1 — "By Ori889911 And Polo" (iOS Glass Edition)
 
 - 5 built-in DESIGNS (no color pickers — just switch looks):
   1. Midnight Glass  2. Galaxy (stars)  3. Aurora  4. Sunset  5. Cyber Neon
-- NEW "Shooters" page: aimbot circle (FOV), avatar+name tags,
-	  target outline and hit chance. Camera-only (no server calls).
-- NEW "Players" page: TP to any player in the server.
+- Smooth tab animations: slide + fade on page switch, nav shift, deco parallax & button pop.
+- "Shooters" page: FOV circle, hit chance, name tags & target outline.
+- "Players" page: live server list + TP button (saves return spot).
 - Fixed solo-server hopping: pagination, retries, teleport-failure recovery.
 
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
@@ -23,7 +23,7 @@ local HttpService = game:GetService("HttpService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "5.0"
+local VERSION = "5.1"
 local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
@@ -86,8 +86,6 @@ local fovSize = 260
 local showNames = true
 local boxOutline = true
 local hitChance = 85
-local lockOn, lockUntil = false, 0
-local espActive = false
 
 local function GetEnvStore()
 	if type(getgenv) == "function" then
@@ -197,9 +195,8 @@ local accentUpdaters = {}
 
 local decoFrame
 local decoUpdaters = {}
-local decoKind = "sheen"
 local BuildDeco, PaintBorder, designBtns, ApplyTheme
-local lShootSub
+local popButtons = {}
 
 local RainbowSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 60, 140)),
@@ -648,9 +645,9 @@ local function TeleportToPlayer(targetPlr)
 end
 
 ---------------------------------------------------------------------
--- PRIVATE / SOLO SERVER + AUTO-RELOAD ON TELEPORT  (fixed & retried)
+-- PRIVATE / SOLO SERVER + AUTO-RELOAD ON TELEPORT
 ---------------------------------------------------------------------
-local UpdatePrivateDesc -- forward declaration
+local UpdatePrivateDesc
 
 local function IsSoloServer()
 	return #Players:GetPlayers() <= 1
@@ -878,7 +875,7 @@ local function SetAllowOthers(v)
 end
 
 ---------------------------------------------------------------------
--- GUI SHELL (IOS GLASS + ROUNDED RAINBOW BACKING + DESIGN DECO)
+-- GUI SHELL
 ---------------------------------------------------------------------
 local Gui = New("ScreenGui", {
 	Name = "BY_POLO_HUB", ResetOnSpawn = false,
@@ -1115,6 +1112,15 @@ local navOrder = 0
 local listOrder = 0
 local rowOrder = 0
 
+local function RegisterPopButton(btn)
+	if not btn then return end
+	local sc = btn:FindFirstChildOfClass("UIScale")
+	if not sc then
+		sc = New("UIScale", { Scale = 1 }, btn)
+	end
+	table.insert(popButtons, { btn = btn, scale = sc })
+end
+
 local function CreatePage(id)
 	local p = New("Frame", {
 		Name = id, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
@@ -1303,6 +1309,7 @@ local function ActionRow(list, title, desc, onClick, primary)
 		OnAccent(function(c) r.BackgroundColor3 = c end)
 		r.MouseEnter:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.02 }):Play() end)
 		r.MouseLeave:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.12 }):Play() end)
+		RegisterPopButton(r)
 	else
 		Hover(r)
 	end
@@ -1311,23 +1318,109 @@ local function ActionRow(list, title, desc, onClick, primary)
 end
 
 ---------------------------------------------------------------------
--- NAVIGATION
+-- NAVIGATION + SMOOTH TAB ANIMATIONS
 ---------------------------------------------------------------------
-local RefreshPlayersList -- forward declaration
+local RefreshPlayersList
+local switchToken = 0
 
 local function Switch(id)
+	switchToken += 1
+	local myToken = switchToken
+
+	local prevPage = selectedPage and Pages[selectedPage]
+	local nextPage = Pages[id]
 	selectedPage = id
-	for pid, page in pairs(Pages) do page.Visible = (pid == id) end
+
 	for pid, info in pairs(NavItems) do
 		local on = (pid == id)
-		info.Button.BackgroundTransparency = on and 0.28 or 1
 		info.Button.BackgroundColor3 = Theme.rowHover
 		info.Button.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
+		TweenService:Create(
+			info.Button,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{
+				BackgroundTransparency = on and 0.28 or 1,
+				Position = UDim2.new(0, on and 4 or 0, info.Button.Position.Y.Scale, info.Button.Position.Y.Offset),
+			}
+		):Play()
 	end
+
 	Content.CanvasPosition = Vector2.zero
+
+	if decoFrame then
+		TweenService:Create(
+			decoFrame,
+			TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.fromOffset(math.random(-6, 6), math.random(-4, 4)) }
+		):Play()
+	end
+
+	if not nextPage then return end
+
 	if id == "players" and RefreshPlayersList then
 		RefreshPlayersList()
 	end
+
+	for pid, page in pairs(Pages) do
+		if pid ~= id and page ~= prevPage then
+			page.Visible = false
+		end
+	end
+
+	nextPage.Visible = true
+	nextPage.Position = UDim2.fromOffset(0, 18)
+
+	local targets = {}
+	for _, desc in ipairs(nextPage:GetDescendants()) do
+		if desc:IsA("GuiObject") and desc.Name ~= "GlassSheen" then
+			local origBg = desc.BackgroundTransparency
+			local origTxt = (desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox")) and desc.TextTransparency or nil
+			local origImg = (desc:IsA("ImageLabel") or desc:IsA("ImageButton")) and desc.ImageTransparency or nil
+			table.insert(targets, { obj = desc, bg = origBg, txt = origTxt, img = origImg })
+
+			desc.BackgroundTransparency = math.clamp(origBg + 0.35, 0, 1)
+			if origTxt then desc.TextTransparency = math.clamp(origTxt + 0.65, 0, 1) end
+			if origImg then desc.ImageTransparency = math.clamp(origImg + 0.65, 0, 1) end
+		end
+	end
+
+	if prevPage and prevPage ~= nextPage then
+		prevPage.Visible = false
+	end
+
+	TweenService:Create(
+		nextPage,
+		TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		{ Position = UDim2.fromOffset(0, 0) }
+	):Play()
+
+	for _, t in ipairs(targets) do
+		local props = { BackgroundTransparency = t.bg }
+		if t.txt then props.TextTransparency = t.txt end
+		if t.img then props.ImageTransparency = t.img end
+		TweenService:Create(
+			t.obj,
+			TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			props
+		):Play()
+	end
+
+	for _, entry in ipairs(popButtons) do
+		if entry.btn and entry.btn:IsDescendantOf(nextPage) and entry.scale then
+			entry.scale.Scale = 0.94
+			TweenService:Create(
+				entry.scale,
+				TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			):Play()
+		end
+	end
+
+	task.delay(0.26, function()
+		if switchToken == myToken and selectedPage == id and decoFrame then
+			TweenService:Create(decoFrame, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, 0) }):Play()
+		end
+	end)
 end
 
 local function AddGroup(name)
@@ -1470,7 +1563,6 @@ ui.outline = ToggleRow(lShoot, "Target outline", "Highlight targets inside the F
 	boxOutline = v
 	ui.outline.Set(v)
 end)
-lShootSub = lShoot
 
 -- Players TP page
 local pPlayers = CreatePage("players")
@@ -1496,6 +1588,7 @@ local function BuildPlayerRow(targetPlr)
 	Corner(tpBtn, 12)
 	Stroke(tpBtn, "line", 1, 0.82)
 	OnAccent(function(c) tpBtn.BackgroundColor3 = c end)
+	RegisterPopButton(tpBtn)
 	tpBtn.MouseButton1Click:Connect(function()
 		local ok = TeleportToPlayer(targetPlr)
 		playersStatusRow.Desc.Text = ok
@@ -1576,13 +1669,7 @@ ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around
 	RainbowBackGrad.Enabled = v
 	MiniGradient.Enabled = v
 	MiniStroke.Transparency = v and 0 or 1
-	if not v then
-		MainStroke.Color = Theme.off
-		MiniStroke.Color = Theme.off
-	else
-		MainStroke.Color = Theme.line
-		MiniStroke.Color = Color3.new(1, 1, 1)
-	end
+	PaintBorder()
 	ui.rainbow.Set(v)
 end)
 
@@ -1632,7 +1719,6 @@ Mini.MouseButton1Click:Connect(RestoreHub)
 -- DESIGN BACKDROP BUILDER & THEME APPLIER
 ---------------------------------------------------------------------
 BuildDeco = function(kind)
-	decoKind = kind
 	table.clear(decoUpdaters)
 	for _, ch in ipairs(decoFrame:GetChildren()) do ch:Destroy() end
 	if kind == "sheen" then
@@ -1731,4 +1817,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V5.0 LOADED!")
+print("BY POLO HUB V5.1 LOADED!")
