@@ -1,8 +1,8 @@
 --[[
-	BY POLO HUB V5.4 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.5 — "By Ori889911 And Polo" (iOS Glass Edition)
 
 - Re-execute safe: cleans up previous hub instance, connections, loops, ESP & world objects.
-- ESP in Shooters tab: body Highlight + BillboardGui name & distance tags.
+- ESP in Shooters tab: 3D cube BoxHandleAdornment + skin-safe Highlight + styled Name/Distance card.
 - Long-range TP: multi-anchor lookup, StreamingEnabled stream request, retries & velocity reset.
 - No hardcoded GitHub loader URL inside the script (optional via envStore.POLO_LOADER_URL).
 ]]
@@ -19,7 +19,7 @@ local CoreGui = game:GetService("CoreGui")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "5.4"
+local VERSION = "5.5"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
@@ -100,8 +100,10 @@ local hopping = false
 local aimOn = false
 local fovSize = 260
 local espBodyOn = false
+local espBoxOn = true
 local espNamesOn = true
 local espMaxDist = 1500
+local espSkinTint = 0.85
 local boxOutline = true
 local hitChance = 85
 
@@ -300,7 +302,7 @@ local function typing()
 end
 
 ---------------------------------------------------------------------
--- ESP (BODY HIGHLIGHT + NAME & DISTANCE TAGS)
+-- ESP (3D BOX + SKIN-SAFE HIGHLIGHT + STYLED NAME CARD)
 ---------------------------------------------------------------------
 local espFolder = Instance.new("Folder")
 espFolder.Name = "BY_POLO_ESP"
@@ -313,10 +315,25 @@ end
 
 local espEntries = {}
 
+local function GetCharBoxSize(char)
+	local ok, _, size = pcall(function()
+		return char:GetBoundingBox()
+	end)
+	if ok and typeof(size) == "Vector3" and size.Magnitude > 0 then
+		return Vector3.new(
+			math.clamp(size.X, 2.2, 8),
+			math.clamp(size.Y, 3.5, 10),
+			math.clamp(size.Z, 2.2, 8)
+		)
+	end
+	return Vector3.new(4, 5.5, 2.5)
+end
+
 local function ClearPlayerEsp(plr)
 	local entry = espEntries[plr]
 	if not entry then return end
 	if entry.highlight then pcall(function() entry.highlight:Destroy() end) end
+	if entry.box then pcall(function() entry.box:Destroy() end) end
 	if entry.billboard then pcall(function() entry.billboard:Destroy() end) end
 	espEntries[plr] = nil
 end
@@ -337,8 +354,9 @@ end
 local function EnsurePlayerEsp(plr)
 	if plr == Player or exited then return end
 	local char = plr.Character
-	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
-	if not char or not head then
+	local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+	local head = char and (char:FindFirstChild("Head") or hrp)
+	if not char or not hrp or not head then
 		ClearPlayerEsp(plr)
 		return
 	end
@@ -349,48 +367,82 @@ local function EnsurePlayerEsp(plr)
 		espEntries[plr] = entry
 	end
 
+	local col = GetEspColor(plr)
+
 	if not entry.highlight or entry.highlight.Parent == nil then
 		local hl = Instance.new("Highlight")
-		hl.Name = "PoloBodyESP"
+		hl.Name = "PoloSkinESP"
 		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		hl.FillTransparency = 0.55
-		hl.OutlineTransparency = 0
 		hl.Adornee = char
 		hl.Parent = espFolder
 		entry.highlight = hl
 	elseif entry.highlight.Adornee ~= char then
 		entry.highlight.Adornee = char
 	end
+	entry.highlight.FillColor = col
+	entry.highlight.FillTransparency = espSkinTint
+	entry.highlight.OutlineColor = boxOutline and Color3.new(1, 1, 1) or col
+	entry.highlight.OutlineTransparency = 0.25
+
+	if not entry.box or entry.box.Parent == nil then
+		local box = Instance.new("BoxHandleAdornment")
+		box.Name = "PoloBoxESP"
+		box.AlwaysOnTop = true
+		box.ZIndex = 4
+		box.Transparency = 0.72
+		box.Adornee = hrp
+		box.Parent = espFolder
+		entry.box = box
+	elseif entry.box.Adornee ~= hrp then
+		entry.box.Adornee = hrp
+	end
+	entry.box.Color3 = col
+	entry.box.Size = GetCharBoxSize(char)
 
 	if not entry.billboard or entry.billboard.Parent == nil then
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "PoloNameESP"
 		bb.AlwaysOnTop = true
-		bb.Size = UDim2.fromOffset(180, 40)
-		bb.StudsOffset = Vector3.new(0, 3.2, 0)
+		bb.Size = UDim2.fromOffset(210, 34)
+		bb.StudsOffset = Vector3.new(0, 3.6, 0)
 		bb.Adornee = head
 		bb.Parent = espFolder
 
+		local card = Instance.new("Frame")
+		card.Name = "Card"
+		card.Size = UDim2.fromScale(1, 1)
+		card.BackgroundColor3 = Color3.fromRGB(16, 17, 24)
+		card.BackgroundTransparency = 0.22
+		card.BorderSizePixel = 0
+		card.Parent = bb
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = card
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 1.2
+		stroke.Transparency = 0.35
+		stroke.Parent = card
+
 		local lbl = Instance.new("TextLabel")
 		lbl.Name = "Label"
-		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.Size = UDim2.new(1, -12, 1, 0)
+		lbl.Position = UDim2.fromOffset(6, 0)
 		lbl.BackgroundTransparency = 1
 		lbl.Font = Enum.Font.GothamBold
-		lbl.TextSize = 13
+		lbl.TextSize = 12
 		lbl.TextColor3 = Color3.new(1, 1, 1)
-		lbl.TextStrokeTransparency = 0.25
-		lbl.TextStrokeColor3 = Color3.new(0, 0, 0)
-		lbl.Parent = bb
+		lbl.TextTruncate = Enum.TextTruncate.AtEnd
+		lbl.Parent = card
 
 		entry.billboard = bb
+		entry.card = card
+		entry.stroke = stroke
 		entry.label = lbl
 	elseif entry.billboard.Adornee ~= head then
 		entry.billboard.Adornee = head
 	end
-
-	local col = GetEspColor(plr)
-	entry.highlight.FillColor = col
-	entry.highlight.OutlineColor = boxOutline and Color3.new(1, 1, 1) or col
 
 	local _, _, myHrp = Parts()
 	local distText = ""
@@ -398,17 +450,21 @@ local function EnsurePlayerEsp(plr)
 	if myHrp then
 		local dist = (head.Position - myHrp.Position).Magnitude
 		inRange = dist <= espMaxDist
-		distText = string.format(" [%dm]", math.floor(dist))
+		distText = string.format(" • %dm", math.floor(dist))
 	end
 
 	local showBody = espBodyOn and inRange
+	local showBox = espBoxOn and inRange
 	local showName = espNamesOn and inRange
 
 	entry.highlight.Enabled = showBody
+	entry.box.Enabled = showBox
 	entry.billboard.Enabled = showName
+
 	if showName and entry.label then
-		entry.label.TextColor3 = col
-		entry.label.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. distText
+		entry.stroke.Color = col
+		entry.label.TextColor3 = Color3.new(1, 1, 1)
+		entry.label.Text = string.format("%s (@%s)%s", plr.DisplayName, plr.Name, distText)
 	end
 end
 
@@ -416,7 +472,7 @@ Track(Players.PlayerRemoving:Connect(ClearPlayerEsp))
 
 Track(RunService.RenderStepped:Connect(function()
 	if exited then return end
-	if not espBodyOn and not espNamesOn then
+	if not espBodyOn and not espBoxOn and not espNamesOn then
 		if next(espEntries) ~= nil then ClearAllEsp() end
 		return
 	end
@@ -1670,7 +1726,7 @@ local gHub = AddGroup("Hub")
 AddNav(gPlayer, "move", "⚡", "Movement", "speed jump sprint noclip walk run")
 AddNav(gPlayer, "fly", "🕊️", "Flight", "fly flight air")
 AddNav(gPlayer, "safe", "🛡️", "Survival", "god mode health heal")
-AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp body names outline hit chance")
+AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp box body names outline hit chance")
 AddNav(gWorld, "players", "👥", "Players", "tp teleport bring goto players list")
 AddNav(gWorld, "world", "🌌", "Travel", "warp teleport polo world return private solo server hop")
 AddNav(gHub, "look", "🎨", "Appearance", "theme design galaxy aurora sunset neon rainbow")
@@ -1751,11 +1807,15 @@ end)
 
 local pShoot = CreatePage("shoot")
 local lShoot = CreateList(pShoot)
-ui.espBody = ToggleRow(lShoot, "ESP body", "Highlight player bodies through walls.", function(v)
+ui.espBox = ToggleRow(lShoot, "ESP box", "3D cube outline around players.", function(v)
+	espBoxOn = v
+	ui.espBox.Set(v)
+end)
+ui.espBody = ToggleRow(lShoot, "ESP body", "Skin-safe highlight through walls.", function(v)
 	espBodyOn = v
 	ui.espBody.Set(v)
 end)
-ui.names = ToggleRow(lShoot, "ESP names", "Show player names & distance above heads.", function(v)
+ui.names = ToggleRow(lShoot, "ESP names", "Styled name & distance card above heads.", function(v)
 	espNamesOn = v
 	ui.names.Set(v)
 end)
@@ -1906,6 +1966,7 @@ local function ExitHub()
 	if exited then return end
 	exited = true
 	espBodyOn = false
+	espBoxOn = false
 	espNamesOn = false
 	ClearAllEsp()
 	if espFolder then pcall(function() espFolder:Destroy() end) end
@@ -2038,6 +2099,7 @@ end))
 
 ApplyTheme()
 ui.rainbow.Set(true)
+ui.espBox.Set(true)
 ui.espBody.Set(false)
 ui.names.Set(true)
 ui.outline.Set(true)
@@ -2048,4 +2110,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V5.4 LOADED!")
+print("BY POLO HUB V5.5 LOADED!")
