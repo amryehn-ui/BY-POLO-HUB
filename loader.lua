@@ -1,6 +1,6 @@
 --[[
-	BY POLO HUB V4.0
-	Flat dark UI: Movement, Flight, Survival, Travel, Appearance, Settings.
+	BY POLO HUB V4.0 (iOS Glass Edition)
+	Flat/Glass dark UI: Movement, Flight, Survival, Travel, Appearance, Settings.
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
 ]]
@@ -75,18 +75,18 @@ local function Track(c)
 end
 
 ---------------------------------------------------------------------
--- THEME & BORDER RAINBOW
+-- IOS GLASS THEME & BORDER RAINBOW
 ---------------------------------------------------------------------
-local BG = Color3.fromRGB(22, 22, 24)
-local TITLEBG = Color3.fromRGB(16, 16, 18)
-local SIDEBG = Color3.fromRGB(27, 27, 30)
-local CONTENTBG = Color3.fromRGB(28, 28, 31)
-local ROW = Color3.fromRGB(39, 39, 43)
-local ROWHOVER = Color3.fromRGB(46, 46, 51)
-local OFFC = Color3.fromRGB(61, 61, 68)
-local LINE = Color3.fromRGB(32, 32, 38)
-local TEXT = Color3.fromRGB(244, 244, 246)
-local MUTE = Color3.fromRGB(154, 154, 165)
+local BG = Color3.fromRGB(16, 17, 22)
+local TITLEBG = Color3.fromRGB(20, 21, 28)
+local SIDEBG = Color3.fromRGB(22, 23, 30)
+local CONTENTBG = Color3.fromRGB(24, 25, 33)
+local ROW = Color3.fromRGB(36, 38, 48)
+local ROWHOVER = Color3.fromRGB(48, 51, 64)
+local OFFC = Color3.fromRGB(70, 74, 88)
+local LINE = Color3.fromRGB(255, 255, 255)
+local TEXT = Color3.fromRGB(246, 248, 252)
+local MUTE = Color3.fromRGB(165, 170, 186)
 
 local Accents = {
 	Color3.fromRGB(88, 101, 242),
@@ -139,6 +139,27 @@ local function Stroke(parent, color, thickness, transparency)
 		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, parent)
+end
+
+local function AddGlassSheen(parent, alphaTop, alphaBottom)
+	local sheen = New("Frame", {
+		Name = "GlassSheen",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		ZIndex = (parent.ZIndex or 1) + 1,
+	}, parent)
+	Corner(sheen, 12)
+	New("UIGradient", {
+		Rotation = 90,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, alphaTop or 0.84),
+			NumberSequenceKeypoint.new(0.45, 0.96),
+			NumberSequenceKeypoint.new(1, alphaBottom or 1),
+		}),
+	}, sheen)
+	return sheen
 end
 
 local function StripGradients(inst)
@@ -506,7 +527,7 @@ local function ReturnBack()
 end
 
 ---------------------------------------------------------------------
--- GUI SHELL
+-- GUI SHELL (IOS GLASS)
 ---------------------------------------------------------------------
 local Gui = New("ScreenGui", {
 	Name = "BY_POLO_HUB", ResetOnSpawn = false,
@@ -517,24 +538,25 @@ local Gui = New("ScreenGui", {
 local PAD = 4
 local Main = New("Frame", {
 	Name = "Main",
-	Size = UDim2.fromOffset(780, 470),
+	Size = UDim2.fromOffset(790, 476),
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
 	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.14,
 	BorderSizePixel = 0,
 	ClipsDescendants = false,
 }, Gui)
-Corner(Main, 16)
+Corner(Main, 22)
 
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 local uiScale = New("UIScale", {
-	Scale = math.clamp(math.min((vp.X - 48) / 780, (vp.Y - 48) / 470), 0.5, 1),
+	Scale = math.clamp(math.min((vp.X - 48) / 790, (vp.Y - 48) / 476), 0.5, 1),
 }, Main)
 
 if workspace.CurrentCamera then
 	Track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		local cur = workspace.CurrentCamera.ViewportSize
-		uiScale.Scale = math.clamp(math.min((cur.X - 48) / 780, (cur.Y - 48) / 470), 0.5, 1)
+		uiScale.Scale = math.clamp(math.min((cur.X - 48) / 790, (cur.Y - 48) / 476), 0.5, 1)
 	end))
 end
 
@@ -549,18 +571,21 @@ local Inner = New("Frame", {
 	Size = UDim2.new(1, -PAD * 2, 1, -PAD * 2),
 	Position = UDim2.fromOffset(PAD, PAD),
 	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.22,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
 }, Main)
-Corner(Inner, 13)
+Corner(Inner, 19)
+Stroke(Inner, LINE, 1, 0.86)
 
--- Floating / Minimized BY POLO Button (rainbow border only, solid text)
+-- Floating / Minimized iOS Glass BY POLO Button
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
-	Size = UDim2.fromOffset(146, 44),
+	Size = UDim2.fromOffset(154, 46),
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
 	BackgroundColor3 = TITLEBG,
+	BackgroundTransparency = 0.16,
 	AutoButtonColor = false,
 	Text = "BY POLO",
 	TextColor3 = TEXT,
@@ -569,7 +594,8 @@ local Mini = New("TextButton", {
 	Visible = false,
 	ZIndex = 30,
 }, Gui)
-Corner(Mini, 14)
+Corner(Mini, 23)
+AddGlassSheen(Mini, 0.78, 1)
 local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.2, 0)
 local MiniGradient = New("UIGradient", {
 	Color = RainbowSeq,
@@ -608,74 +634,75 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- title bar (solid theme, zero rainbow on Logo & Title)
+-- title bar (glass, zero rainbow on Logo & Title)
 local TitleBar = New("Frame", {
-	Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = TITLEBG, BorderSizePixel = 0,
+	Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = TITLEBG, BackgroundTransparency = 0.25, BorderSizePixel = 0,
 }, Inner)
 New("Frame", {
 	Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1),
-	BackgroundColor3 = LINE, BorderSizePixel = 0,
+	BackgroundColor3 = LINE, BackgroundTransparency = 0.88, BorderSizePixel = 0,
 }, TitleBar)
 
 local Logo = New("Frame", {
-	Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(16, 11),
-	BackgroundColor3 = Accent, BorderSizePixel = 0,
+	Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(16, 11),
+	BackgroundColor3 = Accent, BackgroundTransparency = 0.08, BorderSizePixel = 0,
 }, TitleBar)
-Corner(Logo, 10)
+Corner(Logo, 12)
 New("TextLabel", {
 	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P",
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
 }, Logo)
-local LogoStroke = Stroke(Logo, LINE, 1.4, 0.25)
+local LogoStroke = Stroke(Logo, LINE, 1.2, 0.72)
+StripGradients(Logo)
+StripGradients(LogoStroke)
 
 local TitleLabel = New("TextLabel", {
-	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(58, 8), BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(60, 9), BackgroundTransparency = 1,
 	Text = "BY POLO Hub", TextColor3 = TEXT, Font = Enum.Font.GothamBlack, TextSize = 16,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, TitleBar)
+StripGradients(TitleLabel)
 
 New("TextLabel", {
-	Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(58, 29), BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(60, 30), BackgroundTransparency = 1,
 	Text = "Version " .. VERSION, TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, TitleBar)
 
-StripGradients(Logo)
-StripGradients(LogoStroke)
-StripGradients(TitleLabel)
-
 OnAccent(function(c)
 	Logo.BackgroundColor3 = c
-	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.25)
+	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.3)
 	TitleLabel.TextColor3 = TEXT
 end)
 
 local function TitleBtn(text, offsetX)
 	local b = New("TextButton", {
-		Size = UDim2.fromOffset(34, 34), Position = UDim2.new(1, offsetX, 0.5, -17),
-		BackgroundColor3 = TITLEBG, BackgroundTransparency = 1, AutoButtonColor = false,
-		Text = text, TextColor3 = Color3.fromRGB(214, 214, 220), Font = Enum.Font.GothamBold, TextSize = 16,
+		Size = UDim2.fromOffset(36, 36), Position = UDim2.new(1, offsetX, 0.5, -18),
+		BackgroundColor3 = ROW, BackgroundTransparency = 0.55, AutoButtonColor = false,
+		Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 16,
 	}, TitleBar)
-	Corner(b, 8)
-	b.MouseEnter:Connect(function() b.BackgroundTransparency = 0; b.BackgroundColor3 = Color3.fromRGB(36, 36, 40) end)
-	b.MouseLeave:Connect(function() b.BackgroundTransparency = 1 end)
+	Corner(b, 18)
+	Stroke(b, LINE, 1, 0.86)
+	b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
+	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.55 }):Play() end)
 	return b
 end
-local MinBtn = TitleBtn("–", -96)
-local CloseBtn = TitleBtn("✕", -54)
+local MinBtn = TitleBtn("–", -104)
+local CloseBtn = TitleBtn("✕", -58)
 
 -- sidebar
-local SIDE_W = 224
+local SIDE_W = 228
 local Side = New("Frame", {
-	Size = UDim2.new(0, SIDE_W, 1, -54), Position = UDim2.fromOffset(0, 54),
-	BackgroundColor3 = SIDEBG, BorderSizePixel = 0, ClipsDescendants = true,
+	Size = UDim2.new(0, SIDE_W, 1, -56), Position = UDim2.fromOffset(0, 56),
+	BackgroundColor3 = SIDEBG, BackgroundTransparency = 0.32, BorderSizePixel = 0, ClipsDescendants = true,
 }, Inner)
 
 local SearchFrame = New("Frame", {
-	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 10),
-	BackgroundColor3 = ROW, BorderSizePixel = 0,
+	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 12),
+	BackgroundColor3 = ROW, BackgroundTransparency = 0.35, BorderSizePixel = 0,
 }, Side)
-Corner(SearchFrame, 10)
+Corner(SearchFrame, 14)
+Stroke(SearchFrame, LINE, 1, 0.88)
 New("TextLabel", {
 	Size = UDim2.fromOffset(30, 40), Position = UDim2.fromOffset(6, 0), BackgroundTransparency = 1,
 	Text = "🔍", TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 14,
@@ -688,27 +715,27 @@ local SearchBox = New("TextBox", {
 }, SearchFrame)
 
 local NavScroll = New("ScrollingFrame", {
-	Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), BackgroundTransparency = 1,
+	Size = UDim2.new(1, 0, 1, -64), Position = UDim2.fromOffset(0, 64), BackgroundTransparency = 1,
 	BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
 }, Side)
-New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, NavScroll)
+New("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, NavScroll)
 New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, NavScroll)
 
 -- content
 local Content = New("ScrollingFrame", {
-	Size = UDim2.new(1, -SIDE_W, 1, -54), Position = UDim2.fromOffset(SIDE_W, 54),
-	BackgroundColor3 = CONTENTBG, BorderSizePixel = 0, ScrollBarThickness = 4,
+	Size = UDim2.new(1, -SIDE_W, 1, -56), Position = UDim2.fromOffset(SIDE_W, 56),
+	BackgroundColor3 = CONTENTBG, BackgroundTransparency = 0.45, BorderSizePixel = 0, ScrollBarThickness = 4,
 	ScrollBarImageColor3 = OFFC, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	ClipsDescendants = true,
 }, Inner)
 New("UIPadding", {
 	PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
-	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 22),
+	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 26),
 }, Content)
 
 ---------------------------------------------------------------------
--- UI BUILDERS
+-- UI BUILDERS (IOS GLASS CARDS & SAFE RIGHT PADDING)
 ---------------------------------------------------------------------
 local Pages, NavItems, NavGroups = {}, {}, {}
 local selectedPage
@@ -729,69 +756,76 @@ local function CreateList(page)
 	listOrder += 1
 	local l = New("Frame", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundColor3 = ROW, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = listOrder,
+		BackgroundColor3 = ROW, BackgroundTransparency = 0.45, BorderSizePixel = 0,
+		ClipsDescendants = true, LayoutOrder = listOrder,
 	}, page)
-	Corner(l, 12)
+	Corner(l, 18)
+	Stroke(l, LINE, 1, 0.86)
 	New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, l)
 	return l
 end
 
 local rowOrder = 0
 local function CreateRow(list, title, desc, clickable, rightW)
-	rightW = rightW or 200
+	rightW = rightW or 210
 	rowOrder += 1
 	local r = New(clickable and "TextButton" or "Frame", {
-		Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = ROW, BorderSizePixel = 0, LayoutOrder = rowOrder,
+		Size = UDim2.new(1, 0, 0, 68), BackgroundColor3 = ROW, BackgroundTransparency = 0.25,
+		BorderSizePixel = 0, LayoutOrder = rowOrder,
 	}, list)
 	if clickable then
 		r.Text = ""
 		r.AutoButtonColor = false
 	end
 	New("TextLabel", {
-		Name = "Title", Size = UDim2.new(1, -rightW, 0, 20), Position = UDim2.fromOffset(18, 12),
+		Name = "Title", Size = UDim2.new(1, -rightW, 0, 20), Position = UDim2.fromOffset(18, 13),
 		BackgroundTransparency = 1, Text = title, TextColor3 = TEXT, Font = Enum.Font.GothamMedium,
 		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, r)
 	New("TextLabel", {
-		Name = "Desc", Size = UDim2.new(1, -rightW, 0, 18), Position = UDim2.fromOffset(18, 35),
+		Name = "Desc", Size = UDim2.new(1, -rightW, 0, 18), Position = UDim2.fromOffset(18, 36),
 		BackgroundTransparency = 1, Text = desc, TextColor3 = MUTE, Font = Enum.Font.Gotham,
 		TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, r)
-	if #list:GetChildren() > 2 then
-		New("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = LINE, BorderSizePixel = 0, ZIndex = 2 }, r)
+	if #list:GetChildren() > 3 then
+		New("Frame", {
+			Size = UDim2.new(1, -36, 0, 1), Position = UDim2.fromOffset(18, 0),
+			BackgroundColor3 = LINE, BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 2,
+		}, r)
 	end
 	return r
 end
 
 local function Hover(r, base)
 	r.MouseEnter:Connect(function()
-		TweenService:Create(r, TweenInfo.new(0.12), { BackgroundColor3 = ROWHOVER }):Play()
+		TweenService:Create(r, TweenInfo.new(0.14), { BackgroundColor3 = ROWHOVER, BackgroundTransparency = 0.15 }):Play()
 	end)
 	r.MouseLeave:Connect(function()
-		TweenService:Create(r, TweenInfo.new(0.12), { BackgroundColor3 = base }):Play()
+		TweenService:Create(r, TweenInfo.new(0.14), { BackgroundColor3 = base, BackgroundTransparency = 0.25 }):Play()
 	end)
 end
 
 local function ToggleRow(list, title, desc, onChange)
-	local r = CreateRow(list, title, desc, true)
+	local r = CreateRow(list, title, desc, true, 120)
 	Hover(r, ROW)
 	local track = New("Frame", {
-		Size = UDim2.fromOffset(42, 24), Position = UDim2.new(1, -74, 0.5, -12),
-		BackgroundColor3 = OFFC, BorderSizePixel = 0,
+		Size = UDim2.fromOffset(48, 26), Position = UDim2.new(1, -74, 0.5, -13),
+		BackgroundColor3 = OFFC, BackgroundTransparency = 0.15, BorderSizePixel = 0,
 	}, r)
-	Corner(track, 12)
+	Corner(track, 13)
+	Stroke(track, LINE, 1, 0.85)
 	local knob = New("Frame", {
-		Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(3, 3),
+		Size = UDim2.fromOffset(20, 20), Position = UDim2.fromOffset(3, 3),
 		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
 	}, track)
-	Corner(knob, 9)
+	Corner(knob, 10)
 
 	local obj = { Row = r }
 	local state = false
 	local function paint()
-		TweenService:Create(track, TweenInfo.new(0.15), { BackgroundColor3 = state and Accent or OFFC }):Play()
-		TweenService:Create(knob, TweenInfo.new(0.15), {
-			Position = state and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3),
+		TweenService:Create(track, TweenInfo.new(0.16), { BackgroundColor3 = state and Accent or OFFC }):Play()
+		TweenService:Create(knob, TweenInfo.new(0.16), {
+			Position = state and UDim2.fromOffset(25, 3) or UDim2.fromOffset(3, 3),
 		}):Play()
 	end
 	function obj.Set(v) state = v and true or false; paint() end
@@ -820,25 +854,26 @@ local function BindHold(btn, fn)
 end
 
 local function StepperRow(list, title, desc, getText, onStep)
-	local r = CreateRow(list, title, desc, false)
+	local r = CreateRow(list, title, desc, false, 200)
 	local holder = New("Frame", {
-		Size = UDim2.fromOffset(136, 32), Position = UDim2.new(1, -168, 0.5, -16), BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(142, 34), Position = UDim2.new(1, -166, 0.5, -17), BackgroundTransparency = 1,
 	}, r)
 	local function stepBtn(text, x)
 		local b = New("TextButton", {
-			Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(x, 0),
-			BackgroundColor3 = Color3.fromRGB(47, 47, 52), AutoButtonColor = false,
+			Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(x, 0),
+			BackgroundColor3 = ROWHOVER, BackgroundTransparency = 0.25, AutoButtonColor = false,
 			Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 18,
 		}, holder)
-		Corner(b, 8)
-		b.MouseEnter:Connect(function() b.BackgroundColor3 = Color3.fromRGB(58, 58, 65) end)
-		b.MouseLeave:Connect(function() b.BackgroundColor3 = Color3.fromRGB(47, 47, 52) end)
+		Corner(b, 17)
+		Stroke(b, LINE, 1, 0.85)
+		b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.05 }):Play() end)
+		b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
 		return b
 	end
 	local minus = stepBtn("−", 0)
-	local plus = stepBtn("+", 104)
+	local plus = stepBtn("+", 108)
 	local val = New("TextLabel", {
-		Size = UDim2.fromOffset(64, 32), Position = UDim2.fromOffset(36, 0), BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(68, 34), Position = UDim2.fromOffset(37, 0), BackgroundTransparency = 1,
 		Text = getText(), TextColor3 = TEXT, Font = Enum.Font.GothamMedium, TextSize = 15,
 	}, holder)
 	local obj = {}
@@ -849,12 +884,13 @@ local function StepperRow(list, title, desc, getText, onStep)
 end
 
 local function ActionRow(list, title, desc, onClick, primary)
-	local r = CreateRow(list, title, desc, true)
+	local r = CreateRow(list, title, desc, true, 36)
 	if primary then
-		r.Desc.TextColor3 = Color3.fromRGB(226, 229, 255)
+		r.BackgroundTransparency = 0.12
+		r.Desc.TextColor3 = Color3.fromRGB(232, 236, 255)
 		OnAccent(function(c) r.BackgroundColor3 = c end)
-		r.MouseEnter:Connect(function() r.BackgroundColor3 = Accent:Lerp(Color3.new(1, 1, 1), 0.12) end)
-		r.MouseLeave:Connect(function() r.BackgroundColor3 = Accent end)
+		r.MouseEnter:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.02 }):Play() end)
+		r.MouseLeave:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.12 }):Play() end)
 	else
 		Hover(r, ROW)
 	end
@@ -870,8 +906,8 @@ local function Switch(id)
 	for pid, page in pairs(Pages) do page.Visible = (pid == id) end
 	for pid, info in pairs(NavItems) do
 		local on = (pid == id)
-		info.Button.BackgroundTransparency = on and 0 or 1
-		info.Button.BackgroundColor3 = Color3.fromRGB(46, 46, 51)
+		info.Button.BackgroundTransparency = on and 0.28 or 1
+		info.Button.BackgroundColor3 = ROWHOVER
 		info.Button.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
 	end
 	Content.CanvasPosition = Vector2.zero
@@ -892,20 +928,20 @@ end
 local function AddNav(group, id, icon, name, keywords)
 	navOrder += 1
 	local b = New("TextButton", {
-		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = Color3.fromRGB(36, 36, 40), BackgroundTransparency = 1,
-		AutoButtonColor = false, Text = icon .. "   " .. name, TextColor3 = Color3.fromRGB(226, 226, 232),
+		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = ROWHOVER, BackgroundTransparency = 1,
+		AutoButtonColor = false, Text = icon .. "   " .. name, TextColor3 = TEXT,
 		Font = Enum.Font.GothamMedium, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = navOrder,
 	}, NavScroll)
-	Corner(b, 9)
+	Corner(b, 12)
 	New("UIPadding", { PaddingLeft = UDim.new(0, 12) }, b)
 	NavItems[id] = { Button = b }
 	table.insert(group.items, { id = id, button = b, search = string.lower(name .. " " .. keywords) })
 	b.MouseEnter:Connect(function()
-		if selectedPage ~= id then b.BackgroundTransparency = 0; b.BackgroundColor3 = Color3.fromRGB(36, 36, 40) end
+		if selectedPage ~= id then TweenService:Create(b, TweenInfo.new(0.1), { BackgroundTransparency = 0.55 }):Play() end
 	end)
 	b.MouseLeave:Connect(function()
-		if selectedPage ~= id then b.BackgroundTransparency = 1 end
+		if selectedPage ~= id then TweenService:Create(b, TweenInfo.new(0.1), { BackgroundTransparency = 1 }):Play() end
 	end)
 	b.MouseButton1Click:Connect(function() Switch(id) end)
 end
@@ -1002,7 +1038,7 @@ local pLook = CreatePage("look")
 local lLook = CreateList(pLook)
 local accRow = CreateRow(lLook, "Accent color", "Changes buttons, switches and the logo.", false, 240)
 local swHolder = New("Frame", {
-	Size = UDim2.fromOffset(182, 32), Position = UDim2.new(1, -200, 0.5, -16), BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(182, 32), Position = UDim2.new(1, -206, 0.5, -16), BackgroundTransparency = 1,
 }, accRow)
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
@@ -1028,8 +1064,8 @@ ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around
 	MainStroke.Transparency = v and 0 or 1
 	MiniStroke.Transparency = v and 0 or 1
 	if not v then
-		MainStroke.Color = Color3.fromRGB(48, 48, 54)
-		MiniStroke.Color = Color3.fromRGB(48, 48, 54)
+		MainStroke.Color = Color3.fromRGB(70, 74, 88)
+		MiniStroke.Color = Color3.fromRGB(70, 74, 88)
 	else
 		MainStroke.Color = Color3.new(1, 1, 1)
 		MiniStroke.Color = Color3.new(1, 1, 1)
