@@ -1,15 +1,20 @@
 
--- BY POLO HUB V3.0
--- Flight + Draggable Panel
--- Roblox Studio / LocalScript
+--[[
+    BY POLO HUB V3.1
+    Flight | Draggable | Minimize | Themes
+    Created by POLO
+]]
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local player = Players.LocalPlayer
-local camera = workspace.CurrentCamera
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local old = PlayerGui:FindFirstChild("BY_POLO_HUB")
+if old then old:Destroy() end
 
 local flying = false
 local flySpeed = 65
@@ -22,127 +27,293 @@ local orientation
 local humanoid
 local root
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "BY_POLO_HUB"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+local Accent = Color3.fromRGB(145,75,255)
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(440, 320)
-main.Position = UDim2.new(0.5,-220,0.5,-160)
-main.BackgroundColor3 = Color3.fromRGB(15,15,25)
-main.BorderSizePixel = 0
-main.Parent = gui
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "BY_POLO_HUB"
+Gui.ResetOnSpawn = false
+Gui.Parent = PlayerGui
 
-Instance.new("UICorner",main).CornerRadius = UDim.new(0,16)
+-- MAIN WINDOW
 
-local outline = Instance.new("UIStroke",main)
-outline.Color = Color3.fromRGB(145,75,255)
-outline.Thickness = 2
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(580,390)
+Main.Position = UDim2.new(0.5,-290,0.5,-195)
+Main.BackgroundColor3 = Color3.fromRGB(14,14,23)
+Main.BorderSizePixel = 0
+Main.Parent = Gui
 
-local top = Instance.new("Frame")
-top.Size = UDim2.new(1,0,0,65)
-top.BackgroundColor3 = Color3.fromRGB(25,22,40)
-top.BorderSizePixel = 0
-top.Parent = main
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,16)
 
-Instance.new("UICorner",top).CornerRadius = UDim.new(0,16)
+local Stroke = Instance.new("UIStroke",Main)
+Stroke.Color = Accent
+Stroke.Thickness = 2
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1,-20,0,35)
-title.Position = UDim2.fromOffset(18,5)
-title.BackgroundTransparency = 1
-title.Text = "BY POLO HUB"
-title.TextColor3 = Color3.new(1,1,1)
-title.TextSize = 24
-title.Font = Enum.Font.GothamBlack
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = top
+-- HEADER
 
-local subtitle = Instance.new("TextLabel")
-subtitle.Size = UDim2.fromOffset(200,20)
-subtitle.Position = UDim2.fromOffset(20,39)
-subtitle.BackgroundTransparency = 1
-subtitle.Text = "PREMIUM FLIGHT SYSTEM V3.0"
-subtitle.TextColor3 = Color3.fromRGB(160,120,255)
-subtitle.TextSize = 10
-subtitle.Font = Enum.Font.GothamBold
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Parent = top
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1,0,0,68)
+Top.BackgroundColor3 = Color3.fromRGB(24,22,38)
+Top.BorderSizePixel = 0
+Top.Parent = Main
 
-local function makeButton(text,pos,size)
+Instance.new("UICorner",Top).CornerRadius = UDim.new(0,16)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1,-100,0,38)
+Title.Position = UDim2.fromOffset(20,5)
+Title.BackgroundTransparency = 1
+Title.Text = "BY POLO"
+Title.TextColor3 = Color3.new(1,1,1)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = 26
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Top
+
+local Sub = Instance.new("TextLabel")
+Sub.Size = UDim2.fromOffset(250,20)
+Sub.Position = UDim2.fromOffset(22,43)
+Sub.BackgroundTransparency = 1
+Sub.Text = "PREMIUM HUB  •  VERSION 3.1"
+Sub.TextColor3 = Accent
+Sub.Font = Enum.Font.GothamBold
+Sub.TextSize = 10
+Sub.TextXAlignment = Enum.TextXAlignment.Left
+Sub.Parent = Top
+
+-- SMALL TOP BUTTON
+
+local Mini = Instance.new("TextButton")
+Mini.Name = "BYPOLO_MINI"
+Mini.Size = UDim2.fromOffset(130,38)
+Mini.Position = UDim2.new(0.5,-65,0,12)
+Mini.BackgroundColor3 = Color3.fromRGB(75,40,130)
+Mini.Text = "✦ BY POLO"
+Mini.TextColor3 = Color3.new(1,1,1)
+Mini.Font = Enum.Font.GothamBlack
+Mini.TextSize = 14
+Mini.Visible = false
+Mini.Parent = Gui
+
+Instance.new("UICorner",Mini).CornerRadius = UDim.new(0,12)
+
+local MiniStroke = Instance.new("UIStroke",Mini)
+MiniStroke.Color = Accent
+MiniStroke.Thickness = 1.5
+
+-- BUTTON FUNCTION
+
+local function Button(parent,text,pos,size)
     local b = Instance.new("TextButton")
     b.Size = size
     b.Position = pos
-    b.BackgroundColor3 = Color3.fromRGB(42,32,65)
+    b.BackgroundColor3 = Color3.fromRGB(38,32,55)
     b.Text = text
     b.TextColor3 = Color3.new(1,1,1)
-    b.TextSize = 14
     b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
     b.AutoButtonColor = false
-    b.Parent = main
+    b.Parent = parent
+
     Instance.new("UICorner",b).CornerRadius = UDim.new(0,10)
 
     b.MouseEnter:Connect(function()
         TweenService:Create(b,TweenInfo.new(.2),{
-            BackgroundColor3 = Color3.fromRGB(115,65,220)
+            BackgroundColor3 = Accent
         }):Play()
     end)
 
     b.MouseLeave:Connect(function()
         TweenService:Create(b,TweenInfo.new(.2),{
-            BackgroundColor3 = Color3.fromRGB(42,32,65)
+            BackgroundColor3 = Color3.fromRGB(38,32,55)
         }):Play()
     end)
 
     return b
 end
 
-local status = Instance.new("TextLabel")
-status.Size = UDim2.fromOffset(350,30)
-status.Position = UDim2.fromOffset(25,85)
-status.BackgroundTransparency = 1
-status.Text = "STATUS: FLIGHT DISABLED"
-status.TextColor3 = Color3.fromRGB(220,220,235)
-status.Font = Enum.Font.GothamBold
-status.TextSize = 14
-status.Parent = main
+local function Label(parent,text,pos,size)
+    local l = Instance.new("TextLabel")
+    l.Size = size
+    l.Position = pos
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = Color3.fromRGB(235,235,245)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 14
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.Parent = parent
+    return l
+end
 
-local flyButton = makeButton(
-    "FLY: OFF",
-    UDim2.fromOffset(25,125),
-    UDim2.fromOffset(180,48)
-)
+-- SIDEBAR
 
-local speedDown = makeButton(
-    "- SPEED",
-    UDim2.fromOffset(25,195),
-    UDim2.fromOffset(110,42)
-)
+local Side = Instance.new("Frame")
+Side.Size = UDim2.new(0,145,1,-82)
+Side.Position = UDim2.fromOffset(10,74)
+Side.BackgroundColor3 = Color3.fromRGB(21,21,33)
+Side.BorderSizePixel = 0
+Side.Parent = Main
 
-local speedUp = makeButton(
-    "+ SPEED",
-    UDim2.fromOffset(145,195),
-    UDim2.fromOffset(110,42)
-)
+Instance.new("UICorner",Side).CornerRadius = UDim.new(0,12)
 
-local speedLabel = Instance.new("TextLabel")
-speedLabel.Size = UDim2.fromOffset(130,35)
-speedLabel.Position = UDim2.fromOffset(270,198)
-speedLabel.BackgroundTransparency = 1
-speedLabel.Text = "SPEED: 65"
-speedLabel.TextColor3 = Color3.new(1,1,1)
-speedLabel.Font = Enum.Font.GothamBold
-speedLabel.TextSize = 13
-speedLabel.Parent = main
+local Content = Instance.new("Frame")
+Content.Size = UDim2.new(1,-175,1,-85)
+Content.Position = UDim2.fromOffset(165,75)
+Content.BackgroundTransparency = 1
+Content.Parent = Main
 
-local close = makeButton(
-    "CLOSE",
-    UDim2.fromOffset(275,125),
-    UDim2.fromOffset(130,48)
-)
+local Pages = {}
 
-local function stopFlight()
+local function CreatePage(name)
+    local p = Instance.new("Frame")
+    p.Name = name
+    p.Size = UDim2.fromScale(1,1)
+    p.BackgroundTransparency = 1
+    p.Visible = false
+    p.Parent = Content
+    Pages[name] = p
+    return p
+end
+
+local PlayerPage = CreatePage("PLAYER")
+local FlyPage = CreatePage("FLY")
+local VisualPage = CreatePage("VISUALS")
+local SettingsPage = CreatePage("SETTINGS")
+
+local function Switch(name)
+    for n,p in pairs(Pages) do
+        p.Visible = n == name
+    end
+end
+
+local function Tab(name,y)
+    local b = Button(
+        Side,
+        name,
+        UDim2.fromOffset(8,y),
+        UDim2.new(1,-16,0,42)
+    )
+
+    b.MouseButton1Click:Connect(function()
+        Switch(name)
+    end)
+end
+
+Tab("PLAYER",15)
+Tab("FLY",67)
+Tab("VISUALS",119)
+Tab("SETTINGS",171)
+
+-- PLAYER PAGE
+
+Label(PlayerPage,"PLAYER CONTROL",UDim2.fromOffset(10,5),
+    UDim2.fromOffset(300,30))
+
+local WalkSpeed = 16
+local JumpPower = 50
+
+local function GetHumanoid()
+    local c = Player.Character
+    return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local SpeedText = Label(PlayerPage,"WALK SPEED: 16",
+    UDim2.fromOffset(10,50),UDim2.fromOffset(300,30))
+
+local SpeedMinus = Button(PlayerPage,"- SPEED",
+    UDim2.fromOffset(10,90),UDim2.fromOffset(145,42))
+
+local SpeedPlus = Button(PlayerPage,"+ SPEED",
+    UDim2.fromOffset(165,90),UDim2.fromOffset(145,42))
+
+local JumpText = Label(PlayerPage,"JUMP POWER: 50",
+    UDim2.fromOffset(10,155),UDim2.fromOffset(300,30))
+
+local JumpMinus = Button(PlayerPage,"- JUMP",
+    UDim2.fromOffset(10,195),UDim2.fromOffset(145,42))
+
+local JumpPlus = Button(PlayerPage,"+ JUMP",
+    UDim2.fromOffset(165,195),UDim2.fromOffset(145,42))
+
+local Reset = Button(PlayerPage,"RESET DEFAULTS",
+    UDim2.fromOffset(10,260),UDim2.fromOffset(300,42))
+
+SpeedMinus.MouseButton1Click:Connect(function()
+    WalkSpeed = math.max(0,WalkSpeed-5)
+    SpeedText.Text = "WALK SPEED: "..WalkSpeed
+    local h = GetHumanoid()
+    if h then h.WalkSpeed = WalkSpeed end
+end)
+
+SpeedPlus.MouseButton1Click:Connect(function()
+    WalkSpeed = math.min(100,WalkSpeed+5)
+    SpeedText.Text = "WALK SPEED: "..WalkSpeed
+    local h = GetHumanoid()
+    if h then h.WalkSpeed = WalkSpeed end
+end)
+
+JumpMinus.MouseButton1Click:Connect(function()
+    JumpPower = math.max(0,JumpPower-10)
+    JumpText.Text = "JUMP POWER: "..JumpPower
+    local h = GetHumanoid()
+    if h then
+        h.UseJumpPower = true
+        h.JumpPower = JumpPower
+    end
+end)
+
+JumpPlus.MouseButton1Click:Connect(function()
+    JumpPower = math.min(200,JumpPower+10)
+    JumpText.Text = "JUMP POWER: "..JumpPower
+    local h = GetHumanoid()
+    if h then
+        h.UseJumpPower = true
+        h.JumpPower = JumpPower
+    end
+end)
+
+Reset.MouseButton1Click:Connect(function()
+    WalkSpeed = 16
+    JumpPower = 50
+    SpeedText.Text = "WALK SPEED: 16"
+    JumpText.Text = "JUMP POWER: 50"
+    local h = GetHumanoid()
+    if h then
+        h.WalkSpeed = 16
+        h.UseJumpPower = true
+        h.JumpPower = 50
+    end
+end)
+
+-- FLIGHT PAGE
+
+Label(FlyPage,"FLIGHT CONTROL",
+    UDim2.fromOffset(10,5),UDim2.fromOffset(300,30))
+
+local Status = Label(FlyPage,"STATUS: FLIGHT OFF",
+    UDim2.fromOffset(10,45),UDim2.fromOffset(320,30))
+
+local FlyButton = Button(FlyPage,"FLY: OFF",
+    UDim2.fromOffset(10,85),UDim2.fromOffset(300,48))
+
+local SpeedValue = Label(FlyPage,"FLY SPEED: 65",
+    UDim2.fromOffset(10,150),UDim2.fromOffset(300,30))
+
+local FlyMinus = Button(FlyPage,"- SPEED",
+    UDim2.fromOffset(10,190),UDim2.fromOffset(145,42))
+
+local FlyPlus = Button(FlyPage,"+ SPEED",
+    UDim2.fromOffset(165,190),UDim2.fromOffset(145,42))
+
+Label(FlyPage,"WASD: MOVE  |  SPACE: UP",
+    UDim2.fromOffset(10,250),UDim2.fromOffset(320,25))
+
+Label(FlyPage,"CTRL: DOWN  |  CAMERA: DIRECTION",
+    UDim2.fromOffset(10,275),UDim2.fromOffset(350,25))
+
+local function StopFly()
     flying = false
 
     if connection then
@@ -160,12 +331,12 @@ local function stopFlight()
         humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
     end
 
-    flyButton.Text = "FLY: OFF"
-    status.Text = "STATUS: FLIGHT DISABLED"
+    FlyButton.Text = "FLY: OFF"
+    Status.Text = "STATUS: FLIGHT OFF"
 end
 
-local function startFlight()
-    local character = player.Character
+local function StartFly()
+    local character = Player.Character
     if not character then return end
 
     humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -173,7 +344,7 @@ local function startFlight()
 
     if not humanoid or not root then return end
 
-    stopFlight()
+    StopFly()
 
     flying = true
     humanoid.PlatformStand = true
@@ -196,12 +367,12 @@ local function startFlight()
     orientation.Responsiveness = 20
     orientation.Parent = root
 
-    flyButton.Text = "FLY: ON"
-    status.Text = "STATUS: FLIGHT ENABLED"
+    FlyButton.Text = "FLY: ON"
+    Status.Text = "STATUS: FLIGHT ACTIVE"
 
     connection = RunService.RenderStepped:Connect(function()
         if not flying or not root or not root.Parent then
-            stopFlight()
+            StopFly()
             return
         end
 
@@ -224,43 +395,46 @@ local function startFlight()
 
         velocity.VectorVelocity = direction * flySpeed
 
-        local flatLook = Vector3.new(look.X,0,look.Z)
-        if flatLook.Magnitude > 0.01 then
+        local flat = Vector3.new(look.X,0,look.Z)
+        if flat.Magnitude > 0.01 then
             orientation.CFrame = CFrame.lookAt(
-                Vector3.zero,
-                flatLook.Unit
+                Vector3.zero,flat.Unit
             )
         end
     end)
 end
 
-flyButton.MouseButton1Click:Connect(function()
+FlyButton.MouseButton1Click:Connect(function()
     if flying then
-        stopFlight()
+        StopFly()
     else
-        startFlight()
+        StartFly()
     end
 end)
 
-speedUp.MouseButton1Click:Connect(function()
-    flySpeed = math.min(flySpeed + 10,200)
-    speedLabel.Text = "SPEED: "..flySpeed
+FlyMinus.MouseButton1Click:Connect(function()
+    flySpeed = math.max(10,flySpeed-10)
+    SpeedValue.Text = "FLY SPEED: "..flySpeed
 end)
 
-speedDown.MouseButton1Click:Connect(function()
-    flySpeed = math.max(flySpeed - 10,10)
-    speedLabel.Text = "SPEED: "..flySpeed
+FlyPlus.MouseButton1Click:Connect(function()
+    flySpeed = math.min(200,flySpeed+10)
+    SpeedValue.Text = "FLY SPEED: "..flySpeed
 end)
 
-UIS.InputBegan:Connect(function(input,processed)
-    if processed then return end
+-- KEYBOARD
 
-    if input.KeyCode == Enum.KeyCode.W then keys.W = true end
-    if input.KeyCode == Enum.KeyCode.S then keys.S = true end
-    if input.KeyCode == Enum.KeyCode.A then keys.A = true end
-    if input.KeyCode == Enum.KeyCode.D then keys.D = true end
-    if input.KeyCode == Enum.KeyCode.Space then keys.Space = true end
-    if input.KeyCode == Enum.KeyCode.LeftControl then keys.LeftControl = true end
+UIS.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        if input.KeyCode == Enum.KeyCode.W then keys.W = true end
+        if input.KeyCode == Enum.KeyCode.S then keys.S = true end
+        if input.KeyCode == Enum.KeyCode.A then keys.A = true end
+        if input.KeyCode == Enum.KeyCode.D then keys.D = true end
+        if input.KeyCode == Enum.KeyCode.Space then keys.Space = true end
+        if input.KeyCode == Enum.KeyCode.LeftControl then
+            keys.LeftControl = true
+        end
+    end
 end)
 
 UIS.InputEnded:Connect(function(input)
@@ -269,7 +443,82 @@ UIS.InputEnded:Connect(function(input)
     if input.KeyCode == Enum.KeyCode.A then keys.A = false end
     if input.KeyCode == Enum.KeyCode.D then keys.D = false end
     if input.KeyCode == Enum.KeyCode.Space then keys.Space = false end
-    if input.KeyCode == Enum.KeyCode.LeftControl then keys.LeftControl = false end
+    if input.KeyCode == Enum.KeyCode.LeftControl then
+        keys.LeftControl = false
+    end
+end)
+
+-- VISUAL THEMES
+
+Label(VisualPage,"CUSTOMIZE YOUR HUB",
+    UDim2.fromOffset(10,5),UDim2.fromOffset(300,30))
+
+local Themes = {
+    Color3.fromRGB(145,75,255),
+    Color3.fromRGB(0,170,255),
+    Color3.fromRGB(255,70,130),
+    Color3.fromRGB(0,210,150),
+    Color3.fromRGB(255,160,50)
+}
+
+local ThemeIndex = 1
+
+local ThemeButton = Button(VisualPage,"CHANGE THEME",
+    UDim2.fromOffset(10,55),UDim2.fromOffset(230,45))
+
+ThemeButton.MouseButton1Click:Connect(function()
+    ThemeIndex = ThemeIndex % #Themes + 1
+    Accent = Themes[ThemeIndex]
+
+    Stroke.Color = Accent
+    MiniStroke.Color = Accent
+    Sub.TextColor3 = Accent
+    Mini.BackgroundColor3 = Accent
+end)
+
+-- SETTINGS
+
+Label(SettingsPage,"HUB SETTINGS",
+    UDim2.fromOffset(10,5),UDim2.fromOffset(300,30))
+
+local Minimize = Button(SettingsPage,"MINIMIZE HUB",
+    UDim2.fromOffset(10,55),UDim2.fromOffset(230,45))
+
+local Exit = Button(SettingsPage,"EXIT HUB",
+    UDim2.fromOffset(10,115),UDim2.fromOffset(230,45))
+
+Label(SettingsPage,"BY POLO  •  V3.1",
+    UDim2.fromOffset(10,190),UDim2.fromOffset(300,30))
+
+-- MINIMIZE / RESTORE
+
+local function MinimizeHub()
+    Main.Visible = false
+    Mini.Visible = true
+end
+
+local function RestoreHub()
+    Mini.Visible = false
+    Main.Visible = true
+end
+
+Minimize.MouseButton1Click:Connect(MinimizeHub)
+
+Mini.MouseButton1Click:Connect(RestoreHub)
+
+-- CLOSE BUTTON = MINIMIZE
+
+local CloseTop = Button(
+    Top,"X",
+    UDim2.new(1,-48,0,12),
+    UDim2.fromOffset(35,35)
+)
+
+CloseTop.MouseButton1Click:Connect(MinimizeHub)
+
+Exit.MouseButton1Click:Connect(function()
+    StopFly()
+    Gui:Destroy()
 end)
 
 -- DRAG PANEL
@@ -278,19 +527,25 @@ local dragging = false
 local dragStart
 local startPosition
 
-top.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+Top.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
         dragging = true
         dragStart = input.Position
-        startPosition = main.Position
+        startPosition = Main.Position
     end
 end)
 
 UIS.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+
         local delta = input.Position - dragStart
 
-        main.Position = UDim2.new(
+        Main.Position = UDim2.new(
             startPosition.X.Scale,
             startPosition.X.Offset + delta.X,
             startPosition.Y.Scale,
@@ -300,18 +555,36 @@ UIS.InputChanged:Connect(function(input)
 end)
 
 UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
         dragging = false
     end
 end)
 
-close.MouseButton1Click:Connect(function()
-    stopFlight()
-    gui:Destroy()
+-- RESPAWN
+
+Player.CharacterAdded:Connect(function()
+    StopFly()
+    task.wait(0.5)
+
+    local h = GetHumanoid()
+    if h then
+        h.WalkSpeed = WalkSpeed
+        h.UseJumpPower = true
+        h.JumpPower = JumpPower
+    end
 end)
 
-player.CharacterAdded:Connect(function()
-    stopFlight()
-end)
+-- OPEN ANIMATION
 
-print("BY POLO HUB V3.0 READY!")
+Main.Size = UDim2.fromOffset(0,0)
+
+TweenService:Create(
+    Main,
+    TweenInfo.new(0.55,Enum.EasingStyle.Back,Enum.EasingDirection.Out),
+    {Size = UDim2.fromOffset(580,390)}
+):Play()
+
+Switch("PLAYER")
+
+print("BY POLO HUB V3.1 LOADED!")
