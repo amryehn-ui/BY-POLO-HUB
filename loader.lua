@@ -554,7 +554,7 @@ local Inner = New("Frame", {
 }, Main)
 Corner(Inner, 13)
 
--- Floating / Minimized BY POLO Button (solid theme, zero rainbow)
+-- Floating / Minimized BY POLO Button (rainbow border only, solid text)
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
 	Size = UDim2.fromOffset(146, 44),
@@ -570,10 +570,12 @@ local Mini = New("TextButton", {
 	ZIndex = 30,
 }, Gui)
 Corner(Mini, 14)
-local MiniStroke = Stroke(Mini, Accent, 1.6, 0)
+local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.2, 0)
+local MiniGradient = New("UIGradient", {
+	Color = RainbowSeq,
+	Enabled = true,
+}, MiniStroke)
 StripGradients(Mini)
-StripGradients(MiniStroke)
-OnAccent(function(c) MiniStroke.Color = c end)
 
 do
 	local dragging, dragStart, startPos = false
@@ -596,8 +598,13 @@ do
 end
 
 Track(RunService.RenderStepped:Connect(function(dt)
-	if rainbowOn and Main.Visible then
-		MainGradient.Rotation = (MainGradient.Rotation + dt * 110) % 360
+	if not rainbowOn then return end
+	local step = dt * 110
+	if Main.Visible then
+		MainGradient.Rotation = (MainGradient.Rotation + step) % 360
+	end
+	if Mini.Visible then
+		MiniGradient.Rotation = (MiniGradient.Rotation + step) % 360
 	end
 end))
 
@@ -654,8 +661,8 @@ local function TitleBtn(text, offsetX)
 	b.MouseLeave:Connect(function() b.BackgroundTransparency = 1 end)
 	return b
 end
-local MinBtn = TitleBtn("–", -88)
-local CloseBtn = TitleBtn("✕", -48)
+local MinBtn = TitleBtn("–", -96)
+local CloseBtn = TitleBtn("✕", -54)
 
 -- sidebar
 local SIDE_W = 224
@@ -697,7 +704,7 @@ local Content = New("ScrollingFrame", {
 }, Inner)
 New("UIPadding", {
 	PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
-	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16),
+	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 22),
 }, Content)
 
 ---------------------------------------------------------------------
@@ -731,7 +738,7 @@ end
 
 local rowOrder = 0
 local function CreateRow(list, title, desc, clickable, rightW)
-	rightW = rightW or 170
+	rightW = rightW or 200
 	rowOrder += 1
 	local r = New(clickable and "TextButton" or "Frame", {
 		Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = ROW, BorderSizePixel = 0, LayoutOrder = rowOrder,
@@ -769,7 +776,7 @@ local function ToggleRow(list, title, desc, onChange)
 	local r = CreateRow(list, title, desc, true)
 	Hover(r, ROW)
 	local track = New("Frame", {
-		Size = UDim2.fromOffset(42, 24), Position = UDim2.new(1, -60, 0.5, -12),
+		Size = UDim2.fromOffset(42, 24), Position = UDim2.new(1, -74, 0.5, -12),
 		BackgroundColor3 = OFFC, BorderSizePixel = 0,
 	}, r)
 	Corner(track, 12)
@@ -815,7 +822,7 @@ end
 local function StepperRow(list, title, desc, getText, onStep)
 	local r = CreateRow(list, title, desc, false)
 	local holder = New("Frame", {
-		Size = UDim2.fromOffset(136, 32), Position = UDim2.new(1, -154, 0.5, -16), BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(136, 32), Position = UDim2.new(1, -168, 0.5, -16), BackgroundTransparency = 1,
 	}, r)
 	local function stepBtn(text, x)
 		local b = New("TextButton", {
@@ -1017,8 +1024,16 @@ end
 ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
 	rainbowOn = v
 	MainGradient.Enabled = v
+	MiniGradient.Enabled = v
 	MainStroke.Transparency = v and 0 or 1
-	if not v then MainStroke.Color = Color3.fromRGB(48, 48, 54) end
+	MiniStroke.Transparency = v and 0 or 1
+	if not v then
+		MainStroke.Color = Color3.fromRGB(48, 48, 54)
+		MiniStroke.Color = Color3.fromRGB(48, 48, 54)
+	else
+		MainStroke.Color = Color3.new(1, 1, 1)
+		MiniStroke.Color = Color3.new(1, 1, 1)
+	end
 	ui.rainbow.Set(v)
 end)
 
