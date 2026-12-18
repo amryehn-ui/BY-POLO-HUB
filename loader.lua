@@ -1,6 +1,6 @@
 --[[
-	BY POLO HUB V3.7 (Single-File GitHub Build)
-	Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip | God Mode
+	BY POLO HUB V3.8 (Single-File GitHub Build)
+	Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip | Hardened God Lock
 	Created by POLO
 ]]
 
@@ -174,7 +174,7 @@ local Sub = Instance.new("TextLabel")
 Sub.Size = UDim2.fromOffset(220, 16)
 Sub.Position = UDim2.fromOffset(65, 34)
 Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.7"
+Sub.Text = "PREMIUM HUB  •  VERSION 3.8"
 Sub.TextColor3 = Accent
 Sub.Font = Enum.Font.GothamBold
 Sub.TextSize = 10
@@ -467,30 +467,30 @@ local function UpdateTelemetry()
 end
 
 -- PLAYER PAGE
-local PlayerHero = CreateCard(PlayerPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 68))
-Label(PlayerHero, "PLAYER CONTROL", UDim2.fromOffset(18, 10), UDim2.fromOffset(320, 26), Color3.new(1, 1, 1), 18)
-Label(PlayerHero, "Fast run, high jump, wall noclip & God Mode.", UDim2.fromOffset(18, 36), UDim2.fromOffset(480, 20), Color3.fromRGB(190, 186, 222), 12)
+local PlayerHero = CreateCard(PlayerPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 64))
+Label(PlayerHero, "PLAYER CONTROL", UDim2.fromOffset(18, 9), UDim2.fromOffset(320, 24), Color3.new(1, 1, 1), 18)
+Label(PlayerHero, "Fast run, high jump, wall noclip & God Mode.", UDim2.fromOffset(18, 34), UDim2.fromOffset(480, 20), Color3.fromRGB(190, 186, 222), 12)
 
-local SpeedCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 80), UDim2.new(0.5, -6, 0, 134))
-local JumpCard = CreateCard(PlayerPage, UDim2.new(0.5, 6, 0, 80), UDim2.new(0.5, -6, 0, 134))
+local SpeedCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 74), UDim2.new(0.5, -6, 0, 128))
+local JumpCard = CreateCard(PlayerPage, UDim2.new(0.5, 6, 0, 74), UDim2.new(0.5, -6, 0, 128))
 
-local SpeedText = Label(SpeedCard, "WALK SPEED: 16", UDim2.fromOffset(16, 12), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
-local SprintSub = Label(SpeedCard, "SPRINT: 48 (OFF)", UDim2.fromOffset(16, 36), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
-local SpeedMinus = Button(SpeedCard, "- SPEED", UDim2.fromOffset(14, 78), UDim2.new(0.33, -12, 0, 42), false)
-local SpeedPlus = Button(SpeedCard, "+ SPEED", UDim2.new(0.33, 2, 0, 78), UDim2.new(0.33, -12, 0, 42), false)
-local SprintBtn = Button(SpeedCard, "SPRINT", UDim2.new(0.66, 4, 0, 78), UDim2.new(0.34, -18, 0, 42), false)
+local SpeedText = Label(SpeedCard, "WALK SPEED: 16", UDim2.fromOffset(16, 10), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
+local SprintSub = Label(SpeedCard, "SPRINT: 48 (OFF)", UDim2.fromOffset(16, 34), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
+local SpeedMinus = Button(SpeedCard, "- SPEED", UDim2.fromOffset(14, 74), UDim2.new(0.33, -12, 0, 42), false)
+local SpeedPlus = Button(SpeedCard, "+ SPEED", UDim2.new(0.33, 2, 0, 74), UDim2.new(0.33, -12, 0, 42), false)
+local SprintBtn = Button(SpeedCard, "SPRINT", UDim2.new(0.66, 4, 0, 74), UDim2.new(0.34, -18, 0, 42), false)
 
-local JumpText = Label(JumpCard, "JUMP POWER: 50", UDim2.fromOffset(16, 12), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
-local JumpSub = Label(JumpCard, "HIGH JUMP READY", UDim2.fromOffset(16, 36), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
-local JumpMinus = Button(JumpCard, "- JUMP", UDim2.fromOffset(14, 78), UDim2.new(0.33, -12, 0, 42), false)
-local JumpPlus = Button(JumpCard, "+ JUMP", UDim2.new(0.33, 2, 0, 78), UDim2.new(0.33, -12, 0, 42), false)
-local MegaJumpBtn = Button(JumpCard, "120", UDim2.new(0.66, 4, 0, 78), UDim2.new(0.34, -18, 0, 42), false)
+local JumpText = Label(JumpCard, "JUMP POWER: 50", UDim2.fromOffset(16, 10), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
+local JumpSub = Label(JumpCard, "HIGH JUMP READY", UDim2.fromOffset(16, 34), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
+local JumpMinus = Button(JumpCard, "- JUMP", UDim2.fromOffset(14, 74), UDim2.new(0.33, -12, 0, 42), false)
+local JumpPlus = Button(JumpCard, "+ JUMP", UDim2.new(0.33, 2, 0, 74), UDim2.new(0.33, -12, 0, 42), false)
+local MegaJumpBtn = Button(JumpCard, "120", UDim2.new(0.66, 4, 0, 74), UDim2.new(0.34, -18, 0, 42), false)
 
-local ActionsCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 226), UDim2.new(1, 0, 0, 168))
-local NoclipBtn = Button(ActionsCard, "NOCLIP (WALLS): OFF", UDim2.fromOffset(16, 14), UDim2.new(0.5, -22, 0, 44), false)
-local GodBtn = Button(ActionsCard, "GOD MODE: OFF", UDim2.new(0.5, 6, 0, 14), UDim2.new(0.5, -22, 0, 44), false)
-local Reset = Button(ActionsCard, "RESET DEFAULTS", UDim2.fromOffset(16, 68), UDim2.new(1, -32, 0, 42), true)
-local GodStatusLabel = Label(ActionsCard, "GOD: SERVER REMOTE AUTO-DETECT + CLIENT LOCK", UDim2.fromOffset(16, 120), UDim2.fromOffset(500, 28), Color3.fromRGB(175, 170, 210), 11)
+local ActionsCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 212), UDim2.new(1, 0, 0, 172))
+local NoclipBtn = Button(ActionsCard, "NOCLIP (WALLS): OFF", UDim2.fromOffset(16, 14), UDim2.new(0.5, -22, 0, 42), false)
+local GodBtn = Button(ActionsCard, "GOD MODE: OFF", UDim2.new(0.5, 6, 0, 14), UDim2.new(0.5, -22, 0, 42), false)
+local Reset = Button(ActionsCard, "RESET DEFAULTS", UDim2.fromOffset(16, 66), UDim2.new(1, -32, 0, 42), true)
+local GodStatusLabel = Label(ActionsCard, "GOD: OFF", UDim2.fromOffset(16, 120), UDim2.new(1, -32, 0, 32), Color3.fromRGB(175, 170, 210), 11)
 
 local function RefreshSpeedUI()
 	SpeedText.Text = "WALK SPEED: " .. WalkSpeed
@@ -547,7 +547,7 @@ local function StartNoclip()
 	end)
 end
 
--- GOD MODE (Server Remote if present + Client Best-Effort fallback)
+-- HARDENED GOD LOCK (Server Remote if present + Client Best-Effort fallback)
 local function clearGodConns()
 	for _, c in ipairs(godConns) do
 		if c and c.Connected then c:Disconnect() end
@@ -555,33 +555,44 @@ local function clearGodConns()
 	table.clear(godConns)
 end
 
+local function lockClientHp(hum)
+	if not godEnabled or serverGodConfirmed or not hum or not hum.Parent then return end
+	pcall(function()
+		if hum.MaxHealth ~= math.huge then hum.MaxHealth = math.huge end
+		if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+	end)
+end
+
 local function protectClientHumanoid(hum)
 	if not hum or not hum.Parent then return end
 	if savedMaxHealth == nil then savedMaxHealth = hum.MaxHealth end
-	pcall(function()
-		hum.MaxHealth = math.huge
-		hum.Health = math.huge
-	end)
+	lockClientHp(hum)
+
+	table.insert(godConns, hum:GetPropertyChangedSignal("Health"):Connect(function()
+		lockClientHp(hum)
+	end))
+	table.insert(godConns, hum:GetPropertyChangedSignal("MaxHealth"):Connect(function()
+		lockClientHp(hum)
+	end))
 	table.insert(godConns, hum.StateChanged:Connect(function(_, newState)
 		if not godEnabled or serverGodConfirmed then return end
 		if newState == Enum.HumanoidStateType.Dead then
 			pcall(function()
-				hum:ChangeState(Enum.HumanoidStateType.Running)
-				hum.Health = hum.MaxHealth
+				hum:ChangeState(Enum.HumanoidStateType.Physics)
+				task.defer(function()
+					if godEnabled and not serverGodConfirmed and hum.Parent then
+						hum:ChangeState(Enum.HumanoidStateType.Running)
+						lockClientHp(hum)
+					end
+				end)
 			end)
-		end
-	end))
-	table.insert(godConns, hum.HealthChanged:Connect(function(hp)
-		if not godEnabled or serverGodConfirmed then return end
-		if hp < hum.MaxHealth then
-			pcall(function() hum.Health = hum.MaxHealth end)
 		end
 	end))
 end
 
 local function setClientGodLock(state)
 	clearGodConns()
-	local char, hum = GetCharacterParts()
+	local _, hum = GetCharacterParts()
 	if state then
 		if hum then protectClientHumanoid(hum) end
 		table.insert(godConns, Player.CharacterAdded:Connect(function(newChar)
@@ -593,9 +604,7 @@ local function setClientGodLock(state)
 		table.insert(godConns, RunService.Heartbeat:Connect(function()
 			if not godEnabled or serverGodConfirmed then return end
 			local _, h = GetCharacterParts()
-			if h and h.Health < h.MaxHealth then
-				pcall(function() h.Health = h.MaxHealth end)
-			end
+			lockClientHp(h)
 		end))
 	elseif hum then
 		pcall(function()
@@ -617,10 +626,10 @@ local function syncGodUI()
 		GodStatusLabel.Text = "GOD: OFF"
 	elseif serverGodConfirmed then
 		GodBtn.Text = "GOD MODE: SERVER ON"
-		GodStatusLabel.Text = "GOD: ACTIVE (SERVER AUTHORITATIVE)"
+		GodStatusLabel.Text = "GOD: SERVER AUTHORITATIVE"
 	else
 		GodBtn.Text = "GOD MODE: CLIENT ON"
-		GodStatusLabel.Text = "GOD: CLIENT LOCK (NO SERVER REMOTE / NOT OWNER)"
+		GodStatusLabel.Text = "GOD: CLIENT LOCK (SERVER WIPE MAY STILL KILL)"
 	end
 	UpdateTelemetry()
 end
@@ -986,7 +995,7 @@ local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(
 Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
 local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.7", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
+Label(SettingsCard, "BY POLO  •  V3.8", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
 
 -- MINIMIZE / RESTORE / DRAG
 local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
@@ -1037,4 +1046,4 @@ Main.Size = UDim2.fromOffset(0, 0)
 TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
 
 RefreshSpeedUI(); RefreshJumpUI(); syncGodUI(); Switch("PLAYER")
-print("BY POLO HUB V3.7 LOADED!")
+print("BY POLO HUB V3.8 LOADED!")
