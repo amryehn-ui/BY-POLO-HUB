@@ -1,6 +1,6 @@
 --[[
-    BY POLO HUB V3.4
-    Clean Dark UI | Image Badge | Flight | Fast Run | High Jump | Noclip
+    BY POLO HUB V3.5
+    Moving Rainbow | BY POLO World Teleport | Flight | Fast Run | High Jump | Noclip
     Created by POLO
 ]]
 
@@ -12,14 +12,12 @@ local TweenService = game:GetService("TweenService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- Clean any previous versions
 for _, name in ipairs({ "BY_POLO_HUB", "BY_POLO_FLIGHT_HUB" }) do
 	local old = PlayerGui:FindFirstChild(name)
 	if old then old:Destroy() end
 end
 
--- CONFIG (Put your uploaded Decal/Image ID here, e.g. "1234567890")
-local BADGE_IMAGE_ID = ""
+local BADGE_IMAGE_ID = "" -- אופציונלי: שים כאן Asset ID של תמונה
 
 -- STATE
 local flying = false
@@ -33,15 +31,15 @@ local sprintHeld = false
 
 local JumpPower = 50
 local noclipEnabled = false
+local rainbowEnabled = true
 
-local flyConn
-local noclipConn
-local attachment
-local velocity
-local orientation
-local humanoid
-local root
+local flyConn, noclipConn, rainbowConn
+local attachment, velocity, orientation, humanoid, root
 local savedCollide = {}
+
+local savedReturnCFrame = nil
+local poloWorldFolder = nil
+local poloSpawnCFrame = CFrame.new(0, 5000, 0)
 
 local ThemePalette = {
 	{ Name = "Violet Pulse", Accent = Color3.fromRGB(145, 75, 255), Soft = Color3.fromRGB(44, 28, 78) },
@@ -61,7 +59,6 @@ Gui.ResetOnSpawn = false
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Gui.Parent = PlayerGui
 
--- HELPERS
 local function Corner(parent, r)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, r)
@@ -97,7 +94,11 @@ Main.BorderSizePixel = 0
 Main.ClipsDescendants = true
 Main.Parent = Gui
 Corner(Main, 16)
-local MainStroke = Stroke(Main, Accent, 1.4, 0.35)
+local MainStroke = Stroke(Main, Accent, 1.6, 0.2)
+local MainRainbow = Instance.new("UIGradient")
+MainRainbow.Rotation = 0
+MainRainbow.Enabled = false
+MainRainbow.Parent = MainStroke
 
 -- TOP BAR
 local Top = Instance.new("Frame")
@@ -165,7 +166,7 @@ local Sub = Instance.new("TextLabel")
 Sub.Size = UDim2.fromOffset(220, 16)
 Sub.Position = UDim2.fromOffset(65, 34)
 Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.4"
+Sub.Text = "PREMIUM HUB  •  VERSION 3.5"
 Sub.TextColor3 = Accent
 Sub.Font = Enum.Font.GothamBold
 Sub.TextSize = 10
@@ -219,21 +220,24 @@ local QuickStroke = Stroke(QuickThemeBtn, Accent, 1.2, 0.25)
 local MiniTop = MakeTopBtn("—", -90, Color3.fromRGB(32, 29, 48), Color3.fromRGB(225, 222, 245), Color3.fromRGB(60, 54, 92))
 local CloseTop = MakeTopBtn("✕", -48, Color3.fromRGB(48, 25, 42), Color3.fromRGB(255, 135, 170), Color3.fromRGB(115, 50, 75))
 
--- MINIMIZED BUTTON
+-- MINIMIZED BUTTON WITH MOVING RAINBOW STROKE
 local Mini = Instance.new("TextButton")
 Mini.Name = "BYPOLO_MINI"
-Mini.Size = UDim2.fromOffset(152, 42)
-Mini.Position = UDim2.new(0.5, -76, 0, 14)
-Mini.BackgroundColor3 = Color3.fromRGB(22, 20, 34)
+Mini.Size = UDim2.fromOffset(162, 44)
+Mini.Position = UDim2.new(0.5, -81, 0, 14)
+Mini.BackgroundColor3 = Color3.fromRGB(18, 17, 26)
 Mini.Text = "✦ BY POLO"
 Mini.TextColor3 = Color3.new(1, 1, 1)
 Mini.Font = Enum.Font.GothamBlack
 Mini.TextSize = 14
 Mini.Visible = false
 Mini.AutoButtonColor = false
+Mini.ZIndex = 20
 Mini.Parent = Gui
-Corner(Mini, 12)
-local MiniStroke = Stroke(Mini, Accent, 1.5, 0.15)
+Corner(Mini, 14)
+local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.2, 0)
+local MiniRainbow = Instance.new("UIGradient")
+MiniRainbow.Parent = MiniStroke
 
 -- SIDEBAR
 local Side = Instance.new("Frame")
@@ -295,7 +299,7 @@ Content.Position = UDim2.fromOffset(214, 68)
 Content.BackgroundTransparency = 1
 Content.Parent = Main
 
--- UI BUILDERS
+-- BUILDERS
 local function CreateCard(parent, pos, size)
 	local card = Instance.new("Frame")
 	card.Size = size
@@ -324,21 +328,14 @@ local function Button(parent, text, pos, size, isPrimary)
 	Corner(b, 10)
 
 	local st = Stroke(b, isPrimary and Accent or Color3.fromRGB(64, 58, 96), isPrimary and 1.4 or 1, isPrimary and 0.15 or 0.45)
-	if isPrimary then
-		table.insert(PrimaryStrokes, { Button = b, Stroke = st })
-	end
+	if isPrimary then table.insert(PrimaryStrokes, { Button = b, Stroke = st }) end
 
 	b.MouseEnter:Connect(function()
-		TweenService:Create(b, TweenInfo.new(0.15), {
-			BackgroundColor3 = isPrimary and Accent or Soft
-		}):Play()
+		TweenService:Create(b, TweenInfo.new(0.15), { BackgroundColor3 = isPrimary and Accent or Soft }):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(b, TweenInfo.new(0.15), {
-			BackgroundColor3 = isPrimary and Soft or Color3.fromRGB(33, 30, 50)
-		}):Play()
+		TweenService:Create(b, TweenInfo.new(0.15), { BackgroundColor3 = isPrimary and Soft or Color3.fromRGB(33, 30, 50) }):Play()
 	end)
-
 	return b
 end
 
@@ -373,6 +370,7 @@ end
 
 local PlayerPage = CreatePage("PLAYER")
 local FlyPage = CreatePage("FLY")
+local WorldPage = CreatePage("WORLD")
 local VisualPage = CreatePage("VISUALS")
 local SettingsPage = CreatePage("SETTINGS")
 
@@ -388,11 +386,11 @@ local function Switch(name)
 	end
 end
 
-local TabIcons = { PLAYER = "⚡", FLY = "🕊️", VISUALS = "🎨", SETTINGS = "⚙️" }
+local TabIcons = { PLAYER = "⚡", FLY = "🕊️", WORLD = "🌌", VISUALS = "🎨", SETTINGS = "⚙️" }
 
 local function Tab(name, y)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -20, 0, 40)
+	b.Size = UDim2.new(1, -20, 0, 38)
 	b.Position = UDim2.fromOffset(10, y)
 	b.BackgroundColor3 = Color3.fromRGB(26, 24, 40)
 	b.Text = "    " .. (TabIcons[name] or "•") .. "  " .. name
@@ -419,10 +417,11 @@ local function Tab(name, y)
 	b.MouseButton1Click:Connect(function() Switch(name) end)
 end
 
-Tab("PLAYER", 40)
-Tab("FLY", 88)
-Tab("VISUALS", 136)
-Tab("SETTINGS", 184)
+Tab("PLAYER", 38)
+Tab("FLY", 82)
+Tab("WORLD", 126)
+Tab("VISUALS", 170)
+Tab("SETTINGS", 214)
 
 SearchBox.FocusLost:Connect(function()
 	local q = string.upper(SearchBox.Text)
@@ -434,7 +433,7 @@ SearchBox.FocusLost:Connect(function()
 	end
 end)
 
--- TELEMETRY & MOVEMENT APPLY
+-- TELEMETRY & MOVEMENT
 local function GetActiveWalkSpeed()
 	return (sprintEnabled or sprintHeld) and math.max(WalkSpeed, SprintSpeed) or WalkSpeed
 end
@@ -511,9 +510,7 @@ local function StopNoclip()
 	local char = Player.Character
 	if char then
 		for part, wasCollide in pairs(savedCollide) do
-			if part and part.Parent and part:IsA("BasePart") then
-				part.CanCollide = wasCollide
-			end
+			if part and part.Parent and part:IsA("BasePart") then part.CanCollide = wasCollide end
 		end
 	end
 	table.clear(savedCollide)
@@ -539,14 +536,8 @@ local function StartNoclip()
 	end)
 end
 
-NoclipBtn.MouseButton1Click:Connect(function()
-	if noclipEnabled then StopNoclip() else StartNoclip() end
-end)
-
-Reset.MouseButton1Click:Connect(function()
-	WalkSpeed = 16; JumpPower = 50; sprintEnabled = false
-	StopNoclip(); RefreshSpeedUI(); RefreshJumpUI()
-end)
+NoclipBtn.MouseButton1Click:Connect(function() if noclipEnabled then StopNoclip() else StartNoclip() end end)
+Reset.MouseButton1Click:Connect(function() WalkSpeed = 16; JumpPower = 50; sprintEnabled = false; StopNoclip(); RefreshSpeedUI(); RefreshJumpUI() end)
 
 -- FLIGHT PAGE
 local FlyHero = CreateCard(FlyPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 74))
@@ -632,6 +623,73 @@ FlyButton.MouseButton1Click:Connect(function() if flying then StopFly() else Sta
 FlyMinus.MouseButton1Click:Connect(function() flySpeed = math.max(10, flySpeed - 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
 FlyPlus.MouseButton1Click:Connect(function() flySpeed = math.min(250, flySpeed + 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
 
+-- WORLD PAGE (BY POLO WORLD)
+local WorldHero = CreateCard(WorldPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 82))
+Label(WorldHero, "BY POLO WORLD", UDim2.fromOffset(18, 12), UDim2.fromOffset(360, 28), Color3.new(1, 1, 1), 19)
+Label(WorldHero, "Teleport to a custom neon sky arena & return anytime.", UDim2.fromOffset(18, 44), UDim2.fromOffset(480, 22), Color3.fromRGB(195, 190, 228), 12)
+
+local WorldCard = CreateCard(WorldPage, UDim2.fromOffset(0, 96), UDim2.new(1, 0, 0, 184))
+local WorldStatus = Label(WorldCard, "LOCATION: MAIN MAP", UDim2.fromOffset(18, 18), UDim2.fromOffset(420, 24), Accent, 14)
+local TpWorldBtn = Button(WorldCard, "✦ TELEPORT TO BY POLO WORLD", UDim2.fromOffset(18, 56), UDim2.new(1, -36, 0, 50), true)
+local ReturnBtn = Button(WorldCard, "RETURN TO PREVIOUS SPOT", UDim2.fromOffset(18, 118), UDim2.new(1, -36, 0, 46), false)
+
+local function BuildPoloWorld()
+	if poloWorldFolder and poloWorldFolder.Parent then return poloWorldFolder end
+	local folder = Instance.new("Folder")
+	folder.Name = "BY_POLO_WORLD"
+	folder.Parent = workspace
+
+	local base = Instance.new("Part")
+	base.Name = "PoloFloor"
+	base.Size = Vector3.new(180, 4, 180)
+	base.Position = poloSpawnCFrame.Position - Vector3.new(0, 4, 0)
+	base.Anchored = true
+	base.Material = Enum.Material.Neon
+	base.Color = Color3.fromRGB(24, 16, 48)
+	base.Parent = folder
+
+	local ring = Instance.new("Part")
+	ring.Name = "PoloRing"
+	ring.Size = Vector3.new(120, 1, 120)
+	ring.Position = poloSpawnCFrame.Position - Vector3.new(0, 1.8, 0)
+	ring.Anchored = true
+	ring.Material = Enum.Material.ForceField
+	ring.Color = Accent
+	ring.Parent = folder
+
+	for i = 1, 6 do
+		local angle = (i / 6) * math.pi * 2
+		local pillar = Instance.new("Part")
+		pillar.Size = Vector3.new(5, 42, 5)
+		pillar.Position = poloSpawnCFrame.Position + Vector3.new(math.cos(angle) * 56, 19, math.sin(angle) * 56)
+		pillar.Anchored = true
+		pillar.Material = Enum.Material.Neon
+		pillar.Color = Color3.fromHSV((i - 1) / 6, 0.75, 1)
+		pillar.Parent = folder
+	end
+
+	poloWorldFolder = folder
+	return folder
+end
+
+TpWorldBtn.MouseButton1Click:Connect(function()
+	local _, _, hrp = GetCharacterParts()
+	if not hrp then return end
+	if not savedReturnCFrame then
+		savedReturnCFrame = hrp.CFrame
+	end
+	BuildPoloWorld()
+	hrp.CFrame = poloSpawnCFrame + Vector3.new(0, 3, 0)
+	WorldStatus.Text = "LOCATION: BY POLO WORLD"
+end)
+
+ReturnBtn.MouseButton1Click:Connect(function()
+	local _, _, hrp = GetCharacterParts()
+	if not hrp or not savedReturnCFrame then return end
+	hrp.CFrame = savedReturnCFrame
+	WorldStatus.Text = "LOCATION: MAIN MAP"
+end)
+
 -- KEYBOARD
 UIS.InputBegan:Connect(function(input, processed)
 	if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
@@ -654,11 +712,12 @@ UIS.InputEnded:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false; ApplyCharacterStats(); UpdateTelemetry() end
 end)
 
--- VISUAL THEMES
-local VisualCard = CreateCard(VisualPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 210))
+-- VISUAL THEMES + MOVING RAINBOW
+local VisualCard = CreateCard(VisualPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 260))
 Label(VisualCard, "CUSTOMIZE YOUR HUB", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local ThemeNameLabel = Label(VisualCard, "ACTIVE THEME: " .. ThemePalette[ThemeIndex].Name, UDim2.fromOffset(18, 46), UDim2.fromOffset(360, 22), Accent, 13)
-local ThemeButton = Button(VisualCard, "CHANGE THEME", UDim2.fromOffset(18, 86), UDim2.fromOffset(250, 48), true)
+local ThemeButton = Button(VisualCard, "CHANGE THEME", UDim2.fromOffset(18, 86), UDim2.new(0.5, -24, 0, 46), true)
+local RainbowBtn = Button(VisualCard, "RAINBOW: ON", UDim2.new(0.5, 6, 0, 86), UDim2.new(0.5, -24, 0, 46), false)
 
 local SwatchRow = Instance.new("Frame")
 SwatchRow.Size = UDim2.new(1, -36, 0, 36)
@@ -666,34 +725,54 @@ SwatchRow.Position = UDim2.fromOffset(18, 152)
 SwatchRow.BackgroundTransparency = 1
 SwatchRow.Parent = VisualCard
 
+local function SetRainbow(state)
+	rainbowEnabled = state
+	RainbowBtn.Text = state and "RAINBOW: ON" or "RAINBOW: OFF"
+	MainRainbow.Enabled = state
+	MiniRainbow.Enabled = state
+	if not state then
+		MainStroke.Color = Accent
+		MiniStroke.Color = Accent
+	end
+end
+
+local RainbowSeq = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 70, 130)),
+	ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 50)),
+	ColorSequenceKeypoint.new(0.40, Color3.fromRGB(70, 255, 165)),
+	ColorSequenceKeypoint.new(0.60, Color3.fromRGB(0, 195, 255)),
+	ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 85, 255)),
+	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 70, 130)),
+})
+MainRainbow.Color = RainbowSeq
+MiniRainbow.Color = RainbowSeq
+
+rainbowConn = RunService.RenderStepped:Connect(function(dt)
+	if not rainbowEnabled then return end
+	local rot = (MainRainbow.Rotation + dt * 110) % 360
+	MainRainbow.Rotation = rot
+	MiniRainbow.Rotation = rot
+end)
+
 local function ApplyTheme(index)
 	ThemeIndex = index
 	Accent = ThemePalette[ThemeIndex].Accent
 	Soft = ThemePalette[ThemeIndex].Soft
 
-	MainStroke.Color = Accent
-	Badge.BackgroundColor3 = Soft
-	BadgeStroke.Color = Accent
-	BadgeIcon.TextColor3 = Accent
-	Sub.TextColor3 = Accent
-	QuickThemeBtn.BackgroundColor3 = Soft
-	QuickStroke.Color = Accent
-	MiniStroke.Color = Accent
-	SideCard.BackgroundColor3 = Soft
-	SideCardStroke.Color = Accent
+	if not rainbowEnabled then MainStroke.Color = Accent end
+	Badge.BackgroundColor3 = Soft; BadgeStroke.Color = Accent; BadgeIcon.TextColor3 = Accent
+	Sub.TextColor3 = Accent; QuickThemeBtn.BackgroundColor3 = Soft; QuickStroke.Color = Accent
+	SideCard.BackgroundColor3 = Soft; SideCardStroke.Color = Accent
 	ThemeNameLabel.Text = "ACTIVE THEME: " .. ThemePalette[ThemeIndex].Name
 	ThemeNameLabel.TextColor3 = Accent
+	WorldStatus.TextColor3 = Accent
 
 	for _, item in ipairs(PrimaryStrokes) do
 		item.Button.BackgroundColor3 = Soft
 		item.Stroke.Color = Accent
 	end
-	for _, info in pairs(TabButtons) do
-		info.Bar.BackgroundColor3 = Accent
-	end
-	for name, page in pairs(Pages) do
-		if page.Visible then Switch(name) end
-	end
+	for _, info in pairs(TabButtons) do info.Bar.BackgroundColor3 = Accent end
+	for name, page in pairs(Pages) do if page.Visible then Switch(name) end end
 end
 
 for i, palette in ipairs(ThemePalette) do
@@ -712,13 +791,14 @@ end
 local function CycleTheme() ApplyTheme(ThemeIndex % #ThemePalette + 1) end
 ThemeButton.MouseButton1Click:Connect(CycleTheme)
 QuickThemeBtn.MouseButton1Click:Connect(CycleTheme)
+RainbowBtn.MouseButton1Click:Connect(function() SetRainbow(not rainbowEnabled) end)
 
 -- SETTINGS PAGE
 local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 230))
 Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
 local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.4", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
+Label(SettingsCard, "BY POLO  •  V3.5", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
 
 -- MINIMIZE / RESTORE / DRAG
 local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
@@ -729,7 +809,12 @@ MiniTop.MouseButton1Click:Connect(MinimizeHub)
 CloseTop.MouseButton1Click:Connect(MinimizeHub)
 Mini.MouseButton1Click:Connect(RestoreHub)
 
-Exit.MouseButton1Click:Connect(function() StopFly(); StopNoclip(); Gui:Destroy() end)
+Exit.MouseButton1Click:Connect(function()
+	StopFly(); StopNoclip()
+	if rainbowConn then rainbowConn:Disconnect() end
+	if poloWorldFolder then poloWorldFolder:Destroy() end
+	Gui:Destroy()
+end)
 
 local dragging, dragStart, startPosition
 Top.InputBegan:Connect(function(input)
@@ -756,9 +841,9 @@ Player.CharacterAdded:Connect(function()
 	ApplyCharacterStats(); UpdateTelemetry()
 end)
 
--- OPEN ANIMATION
+SetRainbow(true)
 Main.Size = UDim2.fromOffset(0, 0)
 TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
 
 RefreshSpeedUI(); RefreshJumpUI(); Switch("PLAYER")
-print("BY POLO HUB V3.4 LOADED!")
+print("BY POLO HUB V3.5 LOADED!")
