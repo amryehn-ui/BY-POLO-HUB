@@ -1,15 +1,18 @@
 --[[
-	BY POLO HUB V5.6 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.7 — "By Ori889911 And Polo" (4K Crystal Edition)
 	Code-gate: get your code from the website, enter it here to unlock.
 
-	★ NEW in 5.6
-	  · Galaxy design now draws a REAL animated starfield:
-	    deep black space, three parallax layers of stars that drift,
-	    twinkle and slowly change hue (colored stars), soft nebula
-	    glows and occasional shooting stars / meteors.
-	  · Cleaner look: accent indicator on the selected page,
-	    accent scrollbars, gradient action buttons, version badge,
-	    search focus glow, tidier row ordering.
+	★ NEW in 5.7 — "4K" polish pass, every design
+	  · Galaxy starfield rebuilt from scratch: true deep-black space,
+	    205 crisp tiny stars in 3 parallax layers, layered soft bloom
+	    + cross sparkle on the brightest stars, ultra-soft radial
+	    nebula wisps (no more grey discs), gentler fading meteors.
+	  · New soft drop shadow behind the window (real depth).
+	  · All 5 themes re-balanced: deeper blacks, richer rows,
+	    cleaner contrast.
+	  · Soft selected-page tint, glass sheen on every list,
+	    accent hover on buttons, thinner accent scrollbar,
+	    sidebar footer with the hide-key hint.
 
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
@@ -146,7 +149,7 @@ InputBox.BackgroundTransparency = 1
 InputBox.Font = Enum.Font.GothamBold
 InputBox.TextSize = 26
 InputBox.TextColor3 = Color3.fromRGB(240,242,250)
-InputBox.PlaceholderText = "הזן קוד מה사이트…"
+InputBox.PlaceholderText = "הזן קוד מהsite…"
 InputBox.PlaceholderColor3 = Color3.fromRGB(55,60,82)
 InputBox.Text = ""
 InputBox.ClearTextOnFocus = false
@@ -215,7 +218,7 @@ local function LaunchHub()
 		GateGui:Destroy()
 
 		-- ══════════════════════════════════════════════════════════
-		-- BY POLO HUB V5.6 FULL SCRIPT
+		-- BY POLO HUB V5.7 FULL SCRIPT
 		-- ══════════════════════════════════════════════════════════
 
 		local Players = game:GetService("Players")
@@ -228,7 +231,7 @@ local function LaunchHub()
 		local CoreGui = game:GetService("CoreGui")
 		local Player = Players.LocalPlayer
 		local PlayerGui = Player:WaitForChild("PlayerGui")
-		local VERSION = "5.6"
+		local VERSION = "5.7"
 		local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 		local SPRINT_SPEED = 48
 		local TOGGLE_KEY = Enum.KeyCode.RightShift
@@ -314,11 +317,11 @@ local function LaunchHub()
 		end
 
 		local Themes = {
-			{ id="glass",  name="Midnight Glass", bg=Color3.fromRGB(16,17,22),  title=Color3.fromRGB(20,21,28),  side=Color3.fromRGB(22,23,30),  content=Color3.fromRGB(24,25,33),  row=Color3.fromRGB(36,38,48),  rowHover=Color3.fromRGB(48,51,64),  off=Color3.fromRGB(70,74,88),   text=Color3.fromRGB(246,248,252), mute=Color3.fromRGB(165,170,186), line=Color3.fromRGB(255,255,255), accent=Color3.fromRGB(88,101,242),  deco="sheen"  },
-			{ id="galaxy", name="Galaxy",         bg=Color3.fromRGB(5,6,14),     title=Color3.fromRGB(7,8,17),    side=Color3.fromRGB(6,7,15),    content=Color3.fromRGB(8,9,19),    row=Color3.fromRGB(16,17,33),  rowHover=Color3.fromRGB(26,28,52),   off=Color3.fromRGB(58,60,96),   text=Color3.fromRGB(243,244,255), mute=Color3.fromRGB(148,150,196), line=Color3.fromRGB(206,212,255), accent=Color3.fromRGB(150,95,255),  deco="stars"  },
-			{ id="aurora", name="Aurora",         bg=Color3.fromRGB(8,18,20),    title=Color3.fromRGB(10,24,26),  side=Color3.fromRGB(10,22,24),  content=Color3.fromRGB(12,26,28),  row=Color3.fromRGB(22,42,46),  rowHover=Color3.fromRGB(30,56,60),   off=Color3.fromRGB(66,92,96),   text=Color3.fromRGB(240,252,250), mute=Color3.fromRGB(150,190,188), line=Color3.fromRGB(228,255,250), accent=Color3.fromRGB(0,220,175),   deco="aurora" },
-			{ id="sunset", name="Sunset",         bg=Color3.fromRGB(24,14,18),   title=Color3.fromRGB(30,17,22),  side=Color3.fromRGB(28,16,21),  content=Color3.fromRGB(32,18,24),  row=Color3.fromRGB(52,32,38),  rowHover=Color3.fromRGB(68,42,48),   off=Color3.fromRGB(104,78,84),  text=Color3.fromRGB(255,246,242), mute=Color3.fromRGB(214,178,172), line=Color3.fromRGB(255,236,226), accent=Color3.fromRGB(255,130,70),  deco="sunset" },
-			{ id="neon",   name="Cyber Neon",     bg=Color3.fromRGB(6,8,10),     title=Color3.fromRGB(8,11,14),   side=Color3.fromRGB(8,11,14),   content=Color3.fromRGB(10,13,16),  row=Color3.fromRGB(18,24,28),  rowHover=Color3.fromRGB(26,36,42),   off=Color3.fromRGB(64,80,88),   text=Color3.fromRGB(235,255,254), mute=Color3.fromRGB(140,175,178), line=Color3.fromRGB(235,255,255), accent=Color3.fromRGB(0,255,205),   deco="grid"   },
+			{ id="glass",  name="Midnight Glass", bg=Color3.fromRGB(13,14,19),  title=Color3.fromRGB(18,19,26),  side=Color3.fromRGB(17,18,25),  content=Color3.fromRGB(20,21,29),  row=Color3.fromRGB(32,34,45),  rowHover=Color3.fromRGB(45,48,62),  off=Color3.fromRGB(74,78,94),   text=Color3.fromRGB(247,249,253), mute=Color3.fromRGB(160,166,184), line=Color3.fromRGB(255,255,255), accent=Color3.fromRGB(94,110,255),  deco="sheen"  },
+			{ id="galaxy", name="Galaxy",         bg=Color3.fromRGB(4,5,11),     title=Color3.fromRGB(6,7,15),    side=Color3.fromRGB(5,6,13),    content=Color3.fromRGB(7,8,17),    row=Color3.fromRGB(14,15,30),  rowHover=Color3.fromRGB(24,26,48),   off=Color3.fromRGB(56,58,94),   text=Color3.fromRGB(244,245,255), mute=Color3.fromRGB(144,148,196), line=Color3.fromRGB(214,220,255), accent=Color3.fromRGB(150,95,255),  deco="stars"  },
+			{ id="aurora", name="Aurora",         bg=Color3.fromRGB(6,16,18),    title=Color3.fromRGB(8,21,23),   side=Color3.fromRGB(7,19,21),   content=Color3.fromRGB(10,23,26),  row=Color3.fromRGB(18,38,42),  rowHover=Color3.fromRGB(26,51,56),   off=Color3.fromRGB(60,88,92),   text=Color3.fromRGB(239,253,251), mute=Color3.fromRGB(146,190,186), line=Color3.fromRGB(226,255,250), accent=Color3.fromRGB(0,225,178),   deco="aurora" },
+			{ id="sunset", name="Sunset",         bg=Color3.fromRGB(21,12,16),   title=Color3.fromRGB(27,15,20),  side=Color3.fromRGB(25,14,19),  content=Color3.fromRGB(29,16,22),  row=Color3.fromRGB(47,28,35),  rowHover=Color3.fromRGB(62,38,46),   off=Color3.fromRGB(98,72,79),   text=Color3.fromRGB(255,247,243), mute=Color3.fromRGB(212,176,170), line=Color3.fromRGB(255,235,225), accent=Color3.fromRGB(255,128,66),  deco="sunset" },
+			{ id="neon",   name="Cyber Neon",     bg=Color3.fromRGB(4,6,8),      title=Color3.fromRGB(6,9,12),    side=Color3.fromRGB(5,8,10),    content=Color3.fromRGB(7,10,13),   row=Color3.fromRGB(14,20,24),  rowHover=Color3.fromRGB(22,33,39),   off=Color3.fromRGB(58,76,84),   text=Color3.fromRGB(235,255,253), mute=Color3.fromRGB(136,174,176), line=Color3.fromRGB(230,255,255), accent=Color3.fromRGB(0,255,205),   deco="grid"   },
 		}
 
 		local Theme = Themes[1]
@@ -527,7 +530,6 @@ local function LaunchHub()
 				if plr ~= Player then EnsurePlayerEsp(plr) end
 			end
 		end))
-
 		local function TargetSpeed() return (sprintOn or sprintHeld) and math.max(WalkSpeed, SPRINT_SPEED) or WalkSpeed end
 
 		local function ApplyStats()
@@ -1004,6 +1006,11 @@ local function LaunchHub()
 
 		local Gui = New("ScreenGui", { Name = "BY_POLO_HUB", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true }, PlayerGui)
 		local PAD = 3
+		-- soft drop shadow behind the window (depth, "4K" feel)
+		local ShadowFar = New("Frame", { Name = "ShadowFar", Size = UDim2.new(1,86,1,86), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.80, BorderSizePixel = 0, ZIndex = 0 }, Gui)
+		Corner(ShadowFar, 50)
+		local ShadowNear = New("Frame", { Name = "ShadowNear", Size = UDim2.new(1,34,1,34), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 1 }, Gui)
+		Corner(ShadowNear, 32)
 		local Main = New("Frame", { Name = "Main", Size = UDim2.fromOffset(790,476), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundTransparency = 0.14, BorderSizePixel = 0, ClipsDescendants = false, ZIndex = 2, __theme = { BackgroundColor3 = "bg" } }, Gui)
 		Corner(Main, 22)
 		local RainbowBack2 = New("Frame", { Name = "RainbowBack", Size = UDim2.new(1,6,1,6), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 1 }, Main)
@@ -1035,7 +1042,7 @@ local function LaunchHub()
 				end
 			end)
 			Track(UIS.InputChanged:Connect(function(input)
-				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					local d = input.Position - dragStart
 					Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset+d.X, startPos.Y.Scale, startPos.Y.Offset+d.Y)
 				end
@@ -1071,9 +1078,15 @@ local function LaunchHub()
 		OnAccent(function(c) Logo.BackgroundColor3 = c; LogoStroke.Color = c:Lerp(Color3.new(1,1,1),0.3); TitleLabel.TextColor3 = Theme.text end)
 		local function TitleBtn(text, offsetX)
 			local b = New("TextButton", { Size = UDim2.fromOffset(30,30), Position = UDim2.new(1,offsetX,0.5,-15), BackgroundTransparency = 0.62, AutoButtonColor = false, Text = text, Font = Enum.Font.GothamBold, TextSize = 15, __theme = { BackgroundColor3 = "row", TextColor3 = "text" } }, TitleBar)
-			Corner(b, 9); Stroke(b, "line", 1, 0.92)
-			b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
-			b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.62 }):Play() end)
+			Corner(b, 9); local st = Stroke(b, "line", 1, 0.92)
+			b.MouseEnter:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play()
+				TweenService:Create(st, TweenInfo.new(0.12), { Color = Accent, Transparency = 0.4 }):Play()
+			end)
+			b.MouseLeave:Connect(function()
+				TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.62 }):Play()
+				TweenService:Create(st, TweenInfo.new(0.12), { Color = Theme.line, Transparency = 0.92 }):Play()
+			end)
 			return b
 		end
 		local MinBtn = TitleBtn("–", -94)
@@ -1091,10 +1104,18 @@ local function LaunchHub()
 		SearchBox.FocusLost:Connect(function()
 			TweenService:Create(SearchStroke, TweenInfo.new(0.2), { Color = Theme.line, Transparency = 0.88 }):Play()
 		end)
-		local NavScroll = New("ScrollingFrame", { Size = UDim2.new(1,0,1,-64), Position = UDim2.fromOffset(0,64), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, Side)
+		local NavScroll = New("ScrollingFrame", { Size = UDim2.new(1,0,1,-106), Position = UDim2.fromOffset(0,64), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, Side)
 		New("UIListLayout", { Padding = UDim.new(0,3), SortOrder = Enum.SortOrder.LayoutOrder }, NavScroll)
 		New("UIPadding", { PaddingLeft = UDim.new(0,10), PaddingRight = UDim.new(0,10) }, NavScroll)
-		local Content = New("ScrollingFrame", { Size = UDim2.new(1,-SIDE_W,1,-56), Position = UDim2.fromOffset(SIDE_W,56), BackgroundTransparency = 0.45, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ClipsDescendants = true, __theme = { BackgroundColor3 = "content" } }, Inner)
+		-- sidebar footer: hide-key hint
+		local SideFooter = New("Frame", { Size = UDim2.new(1,-20,0,28), Position = UDim2.new(0,10,1,-38), BackgroundTransparency = 0.4, BorderSizePixel = 0, __theme = { BackgroundColor3 = "row" } }, Side)
+		Corner(SideFooter, 14)
+		Stroke(SideFooter, "line", 1, 0.88)
+		local FootDot = New("Frame", { Size = UDim2.fromOffset(7,7), Position = UDim2.fromOffset(13,10.5), BackgroundTransparency = 0.15, BorderSizePixel = 0 }, SideFooter)
+		Corner(FootDot, 4)
+		OnAccent(function(c) FootDot.BackgroundColor3 = c end)
+		New("TextLabel", { Size = UDim2.new(1,-36,1,0), Position = UDim2.fromOffset(30,0), BackgroundTransparency = 1, Text = "RightShift  ·  hide hub", Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, __theme = { TextColor3 = "mute" } }, SideFooter)
+		local Content = New("ScrollingFrame", { Size = UDim2.new(1,-SIDE_W,1,-56), Position = UDim2.fromOffset(SIDE_W,56), BackgroundTransparency = 0.45, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ClipsDescendants = true, __theme = { BackgroundColor3 = "content" } }, Inner)
 		New("UIPadding", { PaddingTop = UDim.new(0,18), PaddingBottom = UDim.new(0,18), PaddingLeft = UDim.new(0,18), PaddingRight = UDim.new(0,24) }, Content)
 		OnAccent(function(c) Content.ScrollBarImageColor3 = c end)
 
@@ -1119,6 +1140,10 @@ local function LaunchHub()
 			listOrder += 1
 			local l = New("Frame", { Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0.45, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = listOrder, __theme = { BackgroundColor3 = "row" } }, page)
 			Corner(l, 18); Stroke(l, "line", 1, 0.86)
+			-- glass sheen: soft light along the top edge
+			New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1,1,1)), Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.92), NumberSequenceKeypoint.new(0.14, 1), NumberSequenceKeypoint.new(1, 1),
+			}) }, l)
 			New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, l)
 			return l
 		end
@@ -1168,9 +1193,15 @@ local function LaunchHub()
 			local holder = New("Frame", { Size = UDim2.fromOffset(142,34), Position = UDim2.new(1,-166,0.5,-17), BackgroundTransparency = 1 }, r)
 			local function stepBtn(text, x)
 				local b = New("TextButton", { Size = UDim2.fromOffset(34,34), Position = UDim2.fromOffset(x,0), BackgroundTransparency = 0.25, AutoButtonColor = false, Text = text, Font = Enum.Font.GothamBold, TextSize = 18, __theme = { BackgroundColor3 = "rowHover", TextColor3 = "text" } }, holder)
-				Corner(b, 17); Stroke(b, "line", 1, 0.85)
-				b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.05 }):Play() end)
-				b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
+				Corner(b, 17); local st = Stroke(b, "line", 1, 0.85)
+				b.MouseEnter:Connect(function()
+					TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.05 }):Play()
+					TweenService:Create(st, TweenInfo.new(0.12), { Color = Accent, Transparency = 0.35 }):Play()
+				end)
+				b.MouseLeave:Connect(function()
+					TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play()
+					TweenService:Create(st, TweenInfo.new(0.12), { Color = Theme.line, Transparency = 0.85 }):Play()
+				end)
 				return b
 			end
 			local minus = stepBtn("−", 0); local plus = stepBtn("+", 108)
@@ -1215,7 +1246,7 @@ local function LaunchHub()
 				info.Button.BackgroundColor3 = on and Accent or Theme.rowHover
 				info.Button.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
 				if info.Bar then info.Bar.Visible = on end
-				TweenService:Create(info.Button, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = on and 0.3 or 1, Position = UDim2.new(0, on and 4 or 0, info.Button.Position.Y.Scale, info.Button.Position.Y.Offset) }):Play()
+				TweenService:Create(info.Button, TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = on and 0.76 or 1, Position = UDim2.new(0, on and 4 or 0, info.Button.Position.Y.Scale, info.Button.Position.Y.Offset) }):Play()
 			end
 			Content.CanvasPosition = Vector2.zero
 			if decoFrame then TweenService:Create(decoFrame, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(math.random(-6,6), math.random(-4,4)) }):Play() end
@@ -1299,7 +1330,6 @@ local function LaunchHub()
 			end
 			if q ~= "" and first then Switch(first) end
 		end)
-
 		-- ══════════════════════════════════════════════════════════
 		-- SHOOTERS: FOV CIRCLE + CAMERA-ONLY AIM ASSIST
 		-- client side only (camera + GUI) — never fires server remotes
@@ -1507,8 +1537,8 @@ local function LaunchHub()
 			MiniGradient.Enabled = v; MiniStroke.Transparency = v and 0 or 1; PaintBorder(); ui.rainbow.Set(v)
 		end)
 		local pSet = CreatePage("set"); local lSet = CreateList(pSet)
-		local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
-		local function RestoreHub() Mini.Visible = false; Main.Visible = true end
+		local function MinimizeHub() Main.Visible = false; ShadowNear.Visible = false; ShadowFar.Visible = false; Mini.Visible = true end
+		local function RestoreHub() Mini.Visible = false; ShadowNear.Visible = true; ShadowFar.Visible = true; Main.Visible = true end
 		local function ExitHub()
 			if exited then return end; exited = true
 			espBodyOn = false; espBoxOn = false; espNamesOn = false; ClearAllEsp()
@@ -1538,7 +1568,7 @@ local function LaunchHub()
 		-- ══════════════════════════════════════════════════════════
 		-- GALAXY STARFIELD — animated deep-space backdrop
 		-- three parallax layers, drifting + twinkling + hue-shifting
-		-- stars, soft nebula glows and occasional meteors.
+		-- stars, ultra-soft nebula wisps and occasional meteors.
 		-- ══════════════════════════════════════════════════════════
 		local starField
 
@@ -1550,14 +1580,14 @@ local function LaunchHub()
 		end
 
 		local function SpawnMeteor(sf, rng)
-			local theta = math.rad(rng:NextNumber(16, 34))
+			local theta = math.rad(rng:NextNumber(14, 32))
 			local goRight = rng:NextNumber() < 0.5
 			local dirX = goRight and math.cos(theta) or -math.cos(theta)
 			local dirY = math.sin(theta)
-			local len = rng:NextInteger(120, 230)
+			local len = rng:NextInteger(90, 170)
 			local startX = goRight and (-len - 12) or (sf.w + len + 12)
-			local startY = rng:NextNumber(-40, sf.h * 0.6)
-			local speed = rng:NextNumber(850, 1250)
+			local startY = rng:NextNumber(-30, sf.h * 0.55)
+			local speed = rng:NextNumber(700, 1000)
 
 			local m = New("Frame", {
 				Name = "Meteor",
@@ -1566,15 +1596,15 @@ local function LaunchHub()
 				Position = UDim2.fromOffset(startX, startY),
 				Rotation = math.atan2(dirY, dirX) * (180 / math.pi),
 				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.04,
+				BackgroundTransparency = 0.12,
 				BorderSizePixel = 0,
 			}, decoFrame)
 			Corner(m, 1)
 			New("UIGradient", {
-				Color = ColorSequence.new(Color3.fromRGB(174, 212, 255), Color3.fromRGB(255, 255, 255)),
+				Color = ColorSequence.new(Color3.fromRGB(160, 200, 255), Color3.fromRGB(255, 255, 255)),
 				Transparency = NumberSequence.new({
 					NumberSequenceKeypoint.new(0, 1),
-					NumberSequenceKeypoint.new(0.62, 0.3),
+					NumberSequenceKeypoint.new(0.7, 0.4),
 					NumberSequenceKeypoint.new(1, 0),
 				}),
 			}, m)
@@ -1594,97 +1624,107 @@ local function LaunchHub()
 			if w < 40 then w = 784 end
 			if h < 40 then h = 470 end
 
-			local sf = { t = 0, colorAcc = 0, w = w, h = h, rng = rng, stars = {}, nebulas = {}, meteors = {}, meteorIn = 3.4 }
+			local sf = { t = 0, colorAcc = 0, w = w, h = h, rng = rng, stars = {}, wisps = {}, meteors = {}, meteorIn = 4.5 }
 			starField = sf
 
-			-- deep space backdrop (near-black with a faint blue lift)
+			-- true deep-black space
 			local space = New("Frame", {
 				Name = "SpaceBackdrop",
 				Size = UDim2.fromScale(1, 1),
-				BackgroundColor3 = Color3.fromRGB(3, 4, 11),
-				BackgroundTransparency = 0.1,
+				BackgroundColor3 = Color3.fromRGB(2, 3, 7),
+				BackgroundTransparency = 0.03,
 				BorderSizePixel = 0,
 			}, decoFrame)
 			New("UIGradient", {
 				Rotation = 90,
-				Color = ColorSequence.new(Color3.fromRGB(9, 10, 26), Color3.fromRGB(2, 2, 7)),
-				Transparency = NumberSequence.new(0.05, 0.55),
+				Color = ColorSequence.new(Color3.fromRGB(6, 8, 20), Color3.fromRGB(1, 1, 4)),
+				Transparency = NumberSequence.new(0.16, 0.55),
 			}, space)
 
-			-- soft nebula glows
-			local nebColors = { Color3.fromRGB(104, 66, 235), Color3.fromRGB(44, 116, 245), Color3.fromRGB(206, 74, 178) }
-			for i = 1, 3 do
-				local nw = rng:NextInteger(300, 470)
-				local nh = rng:NextInteger(200, 320)
-				local nx = rng:NextInteger(-90, math.max(-89, math.floor(w - nw + 90)))
-				local ny = rng:NextInteger(-70, math.max(-69, math.floor(h - nh + 70)))
-				local neb = New("Frame", {
-					Name = "Nebula" .. i,
+			-- ultra-soft nebula wisps: nested rings = radial falloff, no hard edge
+			local wispColors = { Color3.fromRGB(96, 70, 235), Color3.fromRGB(40, 110, 240) }
+			for i = 1, 2 do
+				local nw = rng:NextInteger(340, 470)
+				local nh = rng:NextInteger(230, 330)
+				local nx = rng:NextInteger(-110, math.max(-109, math.floor(w - nw + 110)))
+				local ny = rng:NextInteger(-90, math.max(-89, math.floor(h - nh + 90)))
+				local holder = New("Frame", {
+					Name = "Wisp" .. i,
 					Size = UDim2.fromOffset(nw, nh),
 					Position = UDim2.fromOffset(nx, ny),
-					BackgroundColor3 = nebColors[i],
-					BackgroundTransparency = 0.86,
+					BackgroundTransparency = 1,
 					BorderSizePixel = 0,
-					Rotation = rng:NextInteger(-30, 30),
 				}, decoFrame)
-				Corner(neb, math.floor(math.min(nw, nh) / 2))
-				New("UIGradient", {
-					Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1),
-						NumberSequenceKeypoint.new(0.5, 0.35),
-						NumberSequenceKeypoint.new(1, 1),
-					}),
-					Rotation = rng:NextInteger(0, 359),
-				}, neb)
-				table.insert(sf.nebulas, {
-					f = neb, x = nx, y = ny,
-					rot = neb.Rotation,
+				local rings = {}
+				for _, spec in ipairs({ {1.0, 0.968}, {0.66, 0.945}, {0.4, 0.905} }) do
+					local rw, rh = math.max(8, math.floor(nw * spec[1])), math.max(8, math.floor(nh * spec[1]))
+					local ring = New("Frame", {
+						Size = UDim2.fromOffset(rw, rh),
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						BackgroundColor3 = wispColors[i],
+						BackgroundTransparency = spec[2],
+						BorderSizePixel = 0,
+					}, holder)
+					Corner(ring, math.floor(math.min(rw, rh) / 2))
+					table.insert(rings, { f = ring, t = spec[2] })
+				end
+				table.insert(sf.wisps, {
+					holder = holder, rings = rings,
+					x = nx, y = ny,
 					ph = rng:NextNumber(0, 6.283),
-					sp = rng:NextNumber(0.1, 0.26),
-					drift = rng:NextNumber(-3, 3),
+					sp = rng:NextNumber(0.07, 0.16),
+					drift = rng:NextNumber(-2.2, 2.2),
 				})
 			end
 
-			-- ── stars: three parallax layers ──
+			-- ── stars: three parallax layers, crisp & tiny ──
 			local layers = {
-				{ count = 64, minS = 1, maxS = 2, spd = 3.0,  baseT = 0.55, amp = 0.20, glow = false, sat = 0.45 },
-				{ count = 50, minS = 2, maxS = 2, spd = 6.5,  baseT = 0.36, amp = 0.26, glow = false, sat = 0.60 },
-				{ count = 28, minS = 2, maxS = 3, spd = 12.0, baseT = 0.16, amp = 0.28, glow = true,  sat = 0.68 },
+				{ count = 90, minS = 1, maxS = 1, spd = 2.6,  baseT = 0.52, amp = 0.22, bloom = false, sat = 0.42 },
+				{ count = 70, minS = 1, maxS = 2, spd = 5.5,  baseT = 0.36, amp = 0.26, bloom = false, sat = 0.60 },
+				{ count = 45, minS = 2, maxS = 3, spd = 10.0, baseT = 0.16, amp = 0.30, bloom = true,  sat = 0.68 },
 			}
 
 			for _, L in ipairs(layers) do
 				for _ = 1, L.count do
 					local size = rng:NextInteger(L.minS, L.maxS)
-					local x = rng:NextNumber(-4, w + 4)
-					local y = rng:NextNumber(-4, h + 4)
+					local fx, fy = math.floor(rng:NextNumber(-6, w + 6)), math.floor(rng:NextNumber(-6, h + 6))
 
-					-- ~45% stay pure white, the rest are colored (and keep shifting hue)
+					-- ~45% stay pure white, the rest are colored and keep shifting hue
 					local sat = (rng:NextNumber() < 0.45) and 0 or rng:NextNumber(0.2, L.sat)
 					local hue = rng:NextNumber(0, 1)
-					local val = rng:NextNumber(0.78, 1)
+					local val = rng:NextNumber(0.8, 1)
 					local col = Color3.fromHSV(hue, sat, val)
 
-					local glow, goff = nil, 0
-					if L.glow then
-						local gs = size * 4 + 8
-						goff = math.floor((gs - size) / 2)
-						glow = New("Frame", {
-							Size = UDim2.fromOffset(gs, gs),
-							Position = UDim2.fromOffset(math.floor(x) - goff, math.floor(y) - goff),
+					local parts = {}
+					local function addPart(pw, ph, ox, oy, tr, isCore)
+						local fr = New("Frame", {
+							Size = UDim2.fromOffset(pw, ph),
+							Position = UDim2.fromOffset(fx + ox, fy + oy),
 							BackgroundColor3 = col,
-							BackgroundTransparency = 0.84,
+							BackgroundTransparency = tr,
 							BorderSizePixel = 0,
 						}, decoFrame)
-						Corner(glow, gs)
+						Corner(fr, math.min(pw, ph))
+						table.insert(parts, { f = fr, ox = ox, oy = oy, tr = tr, core = isCore })
 					end
 
-					local f = New("Frame", {
-						Size = UDim2.fromOffset(size, size),
-						Position = UDim2.fromOffset(math.floor(x), math.floor(y)),
-						BackgroundColor3 = col,
-						BorderSizePixel = 0,
-					}, decoFrame)
-					Corner(f, size)
+					-- layered bloom (nested halos read as a soft radial glow, no hard edge)
+					local wantBloom = L.bloom and rng:NextNumber() < 0.4
+					if wantBloom then
+						addPart(size + 10, size + 10, -5, -5, 0.962)
+						addPart(size + 4,  size + 4,  -2, -2, 0.905)
+					end
+
+					-- cross sparkle on the very brightest
+					local wantFlare = wantBloom and rng:NextNumber() < 0.35
+					if wantFlare then
+						local fl = rng:NextInteger(9, 13)
+						addPart(fl, 1, math.floor((size - fl) / 2), math.floor((size - 1) / 2), 0.72)
+						addPart(1, fl, math.floor((size - 1) / 2), math.floor((size - fl) / 2), 0.72)
+					end
+
+					addPart(size, size, 0, 0, L.baseT, true)
 
 					-- slow drift, each layer its own speed
 					local ang = rng:NextNumber(-0.55, 0.55)
@@ -1692,8 +1732,8 @@ local function LaunchHub()
 					local spd = L.spd * rng:NextNumber(0.6, 1.4)
 
 					table.insert(sf.stars, {
-						f = f, glow = glow, goff = goff,
-						x = x, y = y,
+						parts = parts,
+						x = fx, y = fy,
 						vx = math.cos(ang) * spd,
 						vy = math.sin(ang) * spd * 0.55,
 						baseT = L.baseT, amp = L.amp,
@@ -1717,13 +1757,15 @@ local function LaunchHub()
 			if dt > 0.05 then dt = 0.05 end
 			sf.t = sf.t + dt
 
-			-- nebula drift + slow breathing
-			for _, n in ipairs(sf.nebulas) do
-				n.x = n.x + n.drift * dt
-				if n.x > sf.w + 140 then n.x = -180 elseif n.x < -180 then n.x = sf.w + 140 end
-				n.f.Position = UDim2.fromOffset(math.floor(n.x), n.y)
-				n.f.BackgroundTransparency = 0.86 + math.sin(sf.t * n.sp + n.ph) * 0.05
-				n.f.Rotation = n.rot + math.sin(sf.t * 0.09 + n.ph) * 7
+			-- nebula wisps: slow drift + gentle breathing
+			for _, wp in ipairs(sf.wisps) do
+				wp.x = wp.x + wp.drift * dt
+				if wp.x > sf.w + 170 then wp.x = -210 elseif wp.x < -210 then wp.x = sf.w + 170 end
+				wp.holder.Position = UDim2.fromOffset(math.floor(wp.x), wp.y)
+				local breathe = math.sin(sf.t * wp.sp + wp.ph) * 0.018
+				for _, r in ipairs(wp.rings) do
+					r.f.BackgroundTransparency = math.clamp(r.t + breathe, 0.84, 0.995)
+				end
 			end
 
 			-- stars: drift + twinkle (colour refresh at 10 Hz)
@@ -1738,24 +1780,24 @@ local function LaunchHub()
 				if s.y > sf.h + 6 then s.y = s.y - sf.h - 12 elseif s.y < -6 then s.y = s.y + sf.h + 12 end
 
 				local px, py = math.floor(s.x), math.floor(s.y)
-				s.f.Position = UDim2.fromOffset(px, py)
-				if s.glow then s.glow.Position = UDim2.fromOffset(px - s.goff, py - s.goff) end
-
 				local tw = math.sin(sf.t * s.freq + s.ph) * s.amp
-				s.f.BackgroundTransparency = math.clamp(s.baseT + tw, 0.04, 0.96)
-				if s.glow then s.glow.BackgroundTransparency = math.clamp(0.84 + tw * 0.5, 0.55, 0.99) end
-
+				local c
 				if recolor and s.sat > 0 then
-					local c = Color3.fromHSV((s.hue + sf.t * s.hs) % 1, s.sat, s.val)
-					s.f.BackgroundColor3 = c
-					if s.glow then s.glow.BackgroundColor3 = c end
+					c = Color3.fromHSV((s.hue + sf.t * s.hs) % 1, s.sat, s.val)
+				end
+				for _, p in ipairs(s.parts) do
+					p.f.Position = UDim2.fromOffset(px + p.ox, py + p.oy)
+					if p.core then
+						p.f.BackgroundTransparency = math.clamp(s.baseT + tw, 0.05, 0.96)
+					end
+					if c then p.f.BackgroundColor3 = c end
 				end
 			end
 
 			-- meteors
 			sf.meteorIn = sf.meteorIn - dt
 			if sf.meteorIn <= 0 then
-				sf.meteorIn = sf.rng:NextNumber(5, 11)
+				sf.meteorIn = sf.rng:NextNumber(7, 15)
 				SpawnMeteor(sf, sf.rng)
 			end
 			for i = #sf.meteors, 1, -1 do
@@ -1764,7 +1806,10 @@ local function LaunchHub()
 				mm.x = mm.x + mm.dx * dt
 				mm.y = mm.y + mm.dy * dt
 				mm.f.Position = UDim2.fromOffset(math.floor(mm.x), math.floor(mm.y))
-				if mm.x < -mm.len - 80 or mm.x > sf.w + mm.len + 80 or mm.y > sf.h + 90 or mm.life > 4 then
+				-- fade out as it crosses the sky
+				local fade = math.clamp((mm.life - 0.7) / 0.9, 0, 1)
+				mm.f.BackgroundTransparency = 0.12 + fade * 0.88
+				if mm.life > 1.7 or mm.x < -mm.len - 80 or mm.x > sf.w + mm.len + 80 or mm.y > sf.h + 90 then
 					pcall(function() mm.f:Destroy() end)
 					table.remove(sf.meteors, i)
 				end
@@ -1780,14 +1825,39 @@ local function LaunchHub()
 			elseif kind == "stars" then
 				BuildStarField()
 			elseif kind == "aurora" then
-				local band = New("Frame", { Size = UDim2.new(1.4,0,0.45,0), Position = UDim2.fromScale(-0.2,-0.05), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, decoFrame)
-				table.insert(decoUpdaters, function(t) band.BackgroundColor3 = t.accent end)
+				-- three soft light bands, edges fade out (they run off-screen so no hard cut)
+				for _, b in ipairs({ {0.06, 0.30, 0.30}, {0.40, 0.34, 0.55}, {0.72, 0.28, 0.78} }) do
+					local band = New("Frame", { Size = UDim2.new(1.35,0,0,b[2]), Position = UDim2.fromScale(-0.17, b[1]), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Rotation = b[3] * 6 }, decoFrame)
+					New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Theme.accent:Lerp(Color3.new(1,1,1), 0.25)), Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, b[3]), NumberSequenceKeypoint.new(1, 1),
+					}) }, band)
+					table.insert(decoUpdaters, function(t)
+						band.BackgroundColor3 = t.accent
+						local g = band:FindFirstChildOfClass("UIGradient")
+						if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.new(1,1,1), 0.25)) end
+					end)
+				end
 			elseif kind == "sunset" then
-				local glow = New("Frame", { Size = UDim2.new(1.2,0,0.55,0), Position = UDim2.fromScale(-0.1,0.55), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.84, BorderSizePixel = 0 }, decoFrame)
-				table.insert(decoUpdaters, function(t) glow.BackgroundColor3 = t.accent end)
+				-- warm glow rising from the bottom edge, fades upward
+				local glow = New("Frame", { Size = UDim2.new(1.4,0,0.5,0), Position = UDim2.fromScale(-0.2,0.6), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0 }, decoFrame)
+				New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Color3.fromRGB(255,90,140)), Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82),
+				}) }, glow)
+				local horizon = New("Frame", { Size = UDim2.new(1.3,0,0,2), Position = UDim2.fromScale(-0.15,0.72), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.55, BorderSizePixel = 0 }, decoFrame)
+				New("UIGradient", { Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1),
+				}) }, horizon)
+				table.insert(decoUpdaters, function(t)
+					glow.BackgroundColor3 = t.accent; horizon.BackgroundColor3 = t.accent
+					local g = glow:FindFirstChildOfClass("UIGradient")
+					if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.fromRGB(255,90,140), 0.5)) end
+				end)
 			elseif kind == "grid" then
 				for x = 0.1, 0.9, 0.1 do
-					New("Frame", { Size = UDim2.new(0,1,1,0), Position = UDim2.fromScale(x,0), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.92, BorderSizePixel = 0 }, decoFrame)
+					New("Frame", { Size = UDim2.new(0,1,1,0), Position = UDim2.fromScale(x,0), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.93, BorderSizePixel = 0 }, decoFrame)
+				end
+				for y = 0.12, 0.94, 0.12 do
+					New("Frame", { Size = UDim2.new(1,0,0,1), Position = UDim2.fromScale(0,y), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.95, BorderSizePixel = 0 }, decoFrame)
 				end
 			end
 		end
@@ -1816,7 +1886,7 @@ local function LaunchHub()
 		ui.rainbow.Set(true); ui.espBox.Set(true); ui.espBody.Set(false); ui.names.Set(true); ui.outline.Set(true)
 		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
 		SyncGodUI(); Switch("move")
-		print("BY POLO HUB V5.6 LOADED!")
+		print("BY POLO HUB V5.7 LOADED!")
 	end)
 end
 
