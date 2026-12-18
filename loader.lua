@@ -141,6 +141,15 @@ local function Stroke(parent, color, thickness, transparency)
 	}, parent)
 end
 
+local function StripGradients(inst)
+	if not inst then return end
+	for _, child in ipairs(inst:GetChildren()) do
+		if child:IsA("UIGradient") then
+			child:Destroy()
+		end
+	end
+end
+
 local function Parts()
 	local char = Player.Character
 	if not char then return nil, nil, nil end
@@ -545,7 +554,7 @@ local Inner = New("Frame", {
 }, Main)
 Corner(Inner, 13)
 
--- Floating / Minimized BY POLO Button (solid theme, no rainbow)
+-- Floating / Minimized BY POLO Button (solid theme, zero rainbow)
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
 	Size = UDim2.fromOffset(146, 44),
@@ -562,6 +571,8 @@ local Mini = New("TextButton", {
 }, Gui)
 Corner(Mini, 14)
 local MiniStroke = Stroke(Mini, Accent, 1.6, 0)
+StripGradients(Mini)
+StripGradients(MiniStroke)
 OnAccent(function(c) MiniStroke.Color = c end)
 
 do
@@ -590,7 +601,7 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- title bar (solid theme, no rainbow)
+-- title bar (solid theme, zero rainbow on Logo & Title)
 local TitleBar = New("Frame", {
 	Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = TITLEBG, BorderSizePixel = 0,
 }, Inner)
@@ -609,10 +620,6 @@ New("TextLabel", {
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
 }, Logo)
 local LogoStroke = Stroke(Logo, LINE, 1.4, 0.25)
-OnAccent(function(c)
-	Logo.BackgroundColor3 = c
-	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.25)
-end)
 
 local TitleLabel = New("TextLabel", {
 	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(58, 8), BackgroundTransparency = 1,
@@ -625,6 +632,16 @@ New("TextLabel", {
 	Text = "Version " .. VERSION, TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 12,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, TitleBar)
+
+StripGradients(Logo)
+StripGradients(LogoStroke)
+StripGradients(TitleLabel)
+
+OnAccent(function(c)
+	Logo.BackgroundColor3 = c
+	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.25)
+	TitleLabel.TextColor3 = TEXT
+end)
 
 local function TitleBtn(text, offsetX)
 	local b = New("TextButton", {
