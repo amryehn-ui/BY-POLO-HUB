@@ -17,6 +17,7 @@ local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
 local VERSION = "4.0"
+local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
@@ -68,7 +69,16 @@ local warpConn, tunnelFolder, poloWorld
 local savedReturnCFrame
 local poloSpawn = CFrame.new(0, 5000, 0)
 
-local privateMode = false
+local function GetEnvStore()
+	if type(getgenv) == "function" then
+		local ok, env = pcall(getgenv)
+		if ok and type(env) == "table" then return env end
+	end
+	return shared
+end
+
+local envStore = GetEnvStore()
+local privateMode = (envStore.POLO_PRIVATE_ON == true)
 local privateConn
 local hopping = false
 
@@ -533,7 +543,7 @@ local function ReturnBack()
 end
 
 ---------------------------------------------------------------------
--- PRIVATE / SOLO SERVER
+-- PRIVATE / SOLO SERVER + AUTO-RELOAD ON TELEPORT
 ---------------------------------------------------------------------
 local function IsSoloServer()
 	return #Players:GetPlayers() <= 1
@@ -547,6 +557,20 @@ local function GetHttpRequest()
 	return nil
 end
 
+local function QueueSelfOnTeleport()
+	local q = queue_on_teleport
+		or (syn and syn.queue_on_teleport)
+		or (fluxus and fluxus.queue_on_teleport)
+		or queueonteleport
+	if type(q) ~= "function" then return false end
+
+	local code = string.format(
+		'task.spawn(function() repeat task.wait() until game:IsLoaded() and game:GetService("Players").LocalPlayer; loadstring(game:HttpGet("%s?v=" .. tostring(os.time()) .. "_" .. tostring(math.random(10000,99999)), true))() end)',
+		LOADER_URL
+	)
+	return pcall(q, code)
+end
+
 local function FetchServers(cursor)
 	local placeId = game.PlaceId
 	local url = "https://games.roblox.com/v1/games/" .. tostring(placeId) .. "/servers/Public?sortOrder=Asc&limit=100"
@@ -557,8 +581,8 @@ local function FetchServers(cursor)
 	local body
 	local req = GetHttpRequest()
 	if req then
-		local res = req({ Url = url, Method = "GET" })
-		body = res and (res.Body or res.body)
+		local ok, res = pcall(function() return req({ Url = url, Method = "GET" }) end)
+		if ok and res then body = res.Body or res.body end
 	end
 	if not body then
 		local ok, res = pcall(function() return game:HttpGet(url) end)
@@ -603,6 +627,7 @@ local function HopToSoloServer()
 
 	local target = candidates[1]
 	if target and target.id then
+		QueueSelfOnTeleport()
 		local ok = pcall(function()
 			TeleportService:TeleportToPlaceInstance(placeId, target.id, Player)
 		end)
@@ -612,6 +637,7 @@ local function HopToSoloServer()
 		end
 	end
 
+	QueueSelfOnTeleport()
 	local ok = pcall(function()
 		TeleportService:Teleport(placeId, Player)
 	end)
@@ -629,19 +655,20 @@ local function UpdatePrivateDesc()
 	if not (o and o.Row) then return end
 	local others = math.max(0, #Players:GetPlayers() - 1)
 	if not privateMode then
-		o.Row.Desc.Text = "Takes you to a solo public server and can lock it. (" .. tostring(others) .. " others here)"
+		o.Row.Desc.Text = "Takes you to a solo public server and auto-reloads. (" .. tostring(others) .. " others here)"
 	elseif IsSoloServer() then
-		o.Row.Desc.Text = "Private mode on. You are alone in this server."
+		o.Row.Desc.Text = "Private mode on. Solo server & auto-reload queued."
 	elseif ui.allowOthers and ui.allowOthers.Get and ui.allowOthers.Get() then
 		o.Row.Desc.Text = "Open to people. " .. tostring(others) .. " other player(s) allowed."
 	else
-		o.Row.Desc.Text = "Locked: " .. tostring(others) .. " other player(s) detected, hopping to a solo server..."
+		o.Row.Desc.Text = "Locked: hopping to a solo server & auto-reloading..."
 	end
 end
 
 local function EnforcePrivate()
 	UpdatePrivateDesc()
 	if not privateMode then return end
+	QueueSelfOnTeleport()
 	if ui.allowOthers and ui.allowOthers.Get and ui.allowOthers.Get() then return end
 	if IsSoloServer() then return end
 
@@ -653,11 +680,13 @@ end
 
 local function SetPrivateMode(v)
 	privateMode = v and true or false
+	envStore.POLO_PRIVATE_ON = privateMode
 	setUI("privateMode", privateMode)
 
 	if privateConn then privateConn:Disconnect(); privateConn = nil end
 
 	if privateMode then
+		QueueSelfOnTeleport()
 		privateConn = Players.PlayerAdded:Connect(function(plr)
 			if plr ~= Player then
 				EnforcePrivate()
@@ -763,7 +792,7 @@ do
 		end
 	end)
 	Track(UIS.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
@@ -1187,13 +1216,13 @@ ActionRow(lWorld, "Warp to BY POLO World", "Tunnel into the sky arena. Your spot
 ActionRow(lWorld, "Return to previous spot", "Warp back to where you left.", ReturnBack, false)
 
 local lServer = CreateList(pWorld)
-ui.privateMode = ToggleRow(lServer, "Private mode", "Takes you to a solo public server and can lock it.", function(v)
+ui.privateMode = ToggleRow(lServer, "Private mode", "Takes you to a solo public server and auto-reloads.", function(v)
 	SetPrivateMode(v)
 end)
 ui.allowOthers = ToggleRow(lServer, "Allow others", "When on, stops auto-hopping when other players join.", function(v)
 	SetAllowOthers(v)
 end)
-ActionRow(lServer, "Hop to solo server", "Find the lowest-population public server now.", function()
+ActionRow(lServer, "Hop to solo server", "Find the lowest-population public server & auto-reload.", function()
 	HopToSoloServer()
 	UpdatePrivateDesc()
 end, false)
@@ -1252,6 +1281,7 @@ local function ExitHub()
 	StopFly()
 	StopNoclip()
 	privateMode = false
+	envStore.POLO_PRIVATE_ON = false
 	if privateConn then privateConn:Disconnect(); privateConn = nil end
 	godEnabled = false
 	serverGod = false
@@ -1295,7 +1325,11 @@ Track(UIS.InputEnded:Connect(function(input)
 end))
 
 ui.rainbow.Set(true)
-UpdatePrivateDesc()
+if privateMode then
+	SetPrivateMode(true)
+else
+	UpdatePrivateDesc()
+end
 SyncGodUI()
 Switch("move")
 print("BY POLO HUB V4.0 LOADED!")
