@@ -1,5 +1,5 @@
 --[[
-	BY POLO HUB V5.7 — "By Ori889911 And Polo" (4K Crystal Edition)
+	BY ORI HUB V5.7 — "By Ori889911 And Ori" (4K Crystal Edition)
 	Code-gate: get your code from the website, enter it here to unlock.
 
 	★ NEW in 5.7 — "4K" polish pass, every design
@@ -42,7 +42,7 @@ local function ValidCode(input)
 end
 
 local GateGui = Instance.new("ScreenGui")
-GateGui.Name           = "BY_POLO_GATE"
+GateGui.Name           = "BY_ORI_GATE"
 GateGui.ResetOnSpawn   = false
 GateGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 GateGui.IgnoreGuiInset = true
@@ -122,8 +122,8 @@ local function MakeLbl(text, size, bold, yPos)
 	return l
 end
 
-MakeLbl("By Ori889911 And Polo", 15, true, 18)
-MakeLbl("כנס לאתר, העתק את הקוד והזן אותו כאן.", 12, false, 42)
+MakeLbl("By Ori889911 And Ori", 15, true, 18)
+MakeLbl("Visit the site, copy the code and enter it here.", 12, false, 42)
 
 local TimerLbl = MakeLbl("", 11, false, 62)
 TimerLbl.TextColor3 = Color3.fromRGB(90,95,120)
@@ -149,7 +149,7 @@ InputBox.BackgroundTransparency = 1
 InputBox.Font = Enum.Font.GothamBold
 InputBox.TextSize = 26
 InputBox.TextColor3 = Color3.fromRGB(240,242,250)
-InputBox.PlaceholderText = "הזן קוד מהsite…"
+InputBox.PlaceholderText = "Enter the code from the site…"
 InputBox.PlaceholderColor3 = Color3.fromRGB(55,60,82)
 InputBox.Text = ""
 InputBox.ClearTextOnFocus = false
@@ -176,7 +176,7 @@ BtnLabel.BackgroundTransparency = 1
 BtnLabel.Font = Enum.Font.GothamBold
 BtnLabel.TextSize = 15
 BtnLabel.TextColor3 = Color3.new(1,1,1)
-BtnLabel.Text = "פתח את ה-Hub ←"
+BtnLabel.Text = "Open the Hub ←"
 BtnLabel.ZIndex = 15
 BtnLabel.Parent = BtnFrame
 
@@ -187,7 +187,7 @@ BtnClick.Text = ""
 BtnClick.ZIndex = 16
 BtnClick.Parent = BtnFrame
 
-local SiteLbl = MakeLbl("כנס לאתר כדי לקבל את הקוד הנוכחי", 10, false, 250)
+local SiteLbl = MakeLbl("Visit the site to get the current code", 10, false, 250)
 SiteLbl.TextColor3 = Color3.fromRGB(50,55,75)
 
 local gateActive = true
@@ -197,7 +197,7 @@ RunService.RenderStepped:Connect(function(dt)
 	RbGrad.Rotation = (RbGrad.Rotation + dt * 110) % 360
 	local seed = CurrentSeed()
 	local remaining = INTERVAL - (os.time() - seed * INTERVAL)
-	TimerLbl.Text = "הקוד מתחלף בעוד " .. tostring(math.max(0, remaining)) .. " שניות"
+	TimerLbl.Text = "Code changes in " .. tostring(math.max(0, remaining)) .. " seconds"
 end)
 
 local function ShakeCard()
@@ -218,7 +218,7 @@ local function LaunchHub()
 		GateGui:Destroy()
 
 		-- ══════════════════════════════════════════════════════════
-		-- BY POLO HUB V5.7 FULL SCRIPT
+		-- BY ORI HUB V5.7 FULL SCRIPT
 		-- ══════════════════════════════════════════════════════════
 
 		local Players = game:GetService("Players")
@@ -229,6 +229,8 @@ local function LaunchHub()
 		local TeleportService = game:GetService("TeleportService")
 		local HttpService = game:GetService("HttpService")
 		local CoreGui = game:GetService("CoreGui")
+		local GuiService = game:GetService("GuiService")
+		local VirtualUser = game:GetService("VirtualUser")
 		local Player = Players.LocalPlayer
 		local PlayerGui = Player:WaitForChild("PlayerGui")
 		local VERSION = "5.7"
@@ -245,16 +247,16 @@ local function LaunchHub()
 		end
 
 		local envStore = GetEnvStore()
-		local LOADER_URL = (type(envStore.POLO_LOADER_URL) == "string" and envStore.POLO_LOADER_URL ~= "")
-			and envStore.POLO_LOADER_URL or ""
+		local LOADER_URL = (type(envStore.ORI_LOADER_URL) == "string" and envStore.ORI_LOADER_URL ~= "")
+			and envStore.ORI_LOADER_URL or ""
 
-		if type(envStore.POLO_HUB_EXIT) == "function" then
-			pcall(envStore.POLO_HUB_EXIT)
+		if type(envStore.ORI_HUB_EXIT) == "function" then
+			pcall(envStore.ORI_HUB_EXIT)
 		end
 
 		for _, gui in ipairs(PlayerGui:GetChildren()) do
 			if gui:IsA("ScreenGui") then
-				if gui.Name == "BY_POLO_HUB" or gui.Name == "BY_POLO_FLIGHT_HUB" or gui.Name == "BY_POLO_GOD_UI" or gui.Name == "BYPOLO_MINI_GUI" then
+				if gui.Name == "BY_ORI_HUB" or gui.Name == "BY_ORI_FLIGHT_HUB" or gui.Name == "BY_ORI_GOD_UI" or gui.Name == "BYORI_MINI_GUI" then
 					gui:Destroy()
 				else
 					for _, desc in ipairs(gui:GetDescendants()) do
@@ -271,11 +273,13 @@ local function LaunchHub()
 		end
 
 		for _, container in ipairs({ CoreGui, PlayerGui }) do
-			local oldEsp = container:FindFirstChild("BY_POLO_ESP")
-			if oldEsp then pcall(function() oldEsp:Destroy() end) end
+			for _, n in ipairs({ "BY_ORI_ESP", "BY_ORI_ESP_GUI" }) do
+				local oldEsp = container:FindFirstChild(n)
+				if oldEsp then pcall(function() oldEsp:Destroy() end) end
+			end
 		end
 
-		for _, n in ipairs({ "BY_POLO_WORLD", "BY_POLO_WARP_TUNNEL" }) do
+		for _, n in ipairs({ "BY_ORI_WORLD", "BY_ORI_WARP_TUNNEL" }) do
 			local o = workspace:FindFirstChild(n)
 			if o then o:Destroy() end
 		end
@@ -292,13 +296,15 @@ local function LaunchHub()
 		local godConns = {}
 		local savedMaxHealth
 		local warping = false
-		local warpConn, tunnelFolder, poloWorld
+		local warpConn, tunnelFolder, oriWorld
 		local savedReturnCFrame
-		local poloSpawn = CFrame.new(0, 5000, 0)
-		local privateMode = (envStore.POLO_PRIVATE_ON == true)
+		local oriSpawn = CFrame.new(0, 5000, 0)
+		local privateMode = (envStore.ORI_PRIVATE_ON == true)
 		local privateConn
 		local hopping = false
 		local aimOn = false
+		local autoFire = false
+		local fireTimer = 0
 		local fovSize = 260
 		local espBodyOn = false
 		local espBoxOn = true
@@ -394,28 +400,42 @@ local function LaunchHub()
 		local function typing() return UIS:GetFocusedTextBox() ~= nil end
 
 		local espFolder = Instance.new("Folder")
-		espFolder.Name = "BY_POLO_ESP"
+		espFolder.Name = "BY_ORI_ESP"
 		do
 			local ok = pcall(function() espFolder.Parent = CoreGui end)
 			if not ok or not espFolder.Parent then espFolder.Parent = PlayerGui end
 		end
 
+		-- crisp 2D overlay for boxes / name cards / health bars
+		local espGui = Instance.new("ScreenGui")
+		espGui.Name = "BY_ORI_ESP_GUI"
+		espGui.ResetOnSpawn = false
+		espGui.IgnoreGuiInset = true
+		espGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		espGui.DisplayOrder = -1
+		do
+			local ok = pcall(function() espGui.Parent = CoreGui end)
+			if not ok or not espGui.Parent then espGui.Parent = PlayerGui end
+		end
+
 		local espEntries = {}
 
-		local function GetCharBoxSize(char)
-			local ok, _, size = pcall(function() return char:GetBoundingBox() end)
-			if ok and typeof(size) == "Vector3" and size.Magnitude > 0 then
-				return Vector3.new(math.clamp(size.X, 2.2, 8), math.clamp(size.Y, 3.5, 10), math.clamp(size.Z, 2.2, 8))
-			end
-			return Vector3.new(4, 5.5, 2.5)
+		local ESP_ENEMY = Color3.fromRGB(255, 76, 92)
+		local ESP_TEAM = Color3.fromRGB(86, 235, 130)
+		local CORNER_LEN = 13
+
+		-- red = enemy, green = teammate (no team / FFA counts as enemy)
+		local function EspColor(plr)
+			local myTeam = Player.Team
+			if plr.Team and myTeam and plr.Team == myTeam then return ESP_TEAM end
+			return ESP_ENEMY
 		end
 
 		local function ClearPlayerEsp(plr)
 			local entry = espEntries[plr]
 			if not entry then return end
 			if entry.highlight then pcall(function() entry.highlight:Destroy() end) end
-			if entry.box then pcall(function() entry.box:Destroy() end) end
-			if entry.billboard then pcall(function() entry.billboard:Destroy() end) end
+			if entry.root then pcall(function() entry.root:Destroy() end) end
 			espEntries[plr] = nil
 		end
 
@@ -423,23 +443,120 @@ local function LaunchHub()
 			for plr in pairs(espEntries) do ClearPlayerEsp(plr) end
 		end
 
-		local function GetEspColor(plr)
-			if plr.Team and plr.Team.TeamColor then return plr.Team.TeamColor.Color end
-			return Accent
+		local function BuildEsp(plr)
+			local root = Instance.new("Frame")
+			root.Name = "EspBox"
+			root.BackgroundTransparency = 1
+			root.BorderSizePixel = 0
+			root.Visible = false
+			root.ZIndex = 5
+			root.Parent = espGui
+
+			local box = Instance.new("Frame")
+			box.Size = UDim2.fromScale(1, 1)
+			box.BackgroundColor3 = Color3.new(0, 0, 0)
+			box.BackgroundTransparency = 0.86
+			box.BorderSizePixel = 0
+			box.ZIndex = 5
+			box.Parent = root
+
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 1.6
+			stroke.Transparency = 0.08
+			stroke.Color = ESP_ENEMY
+			stroke.Parent = box
+
+			-- corner brackets: fixed pixel size, so they stay crisp at any range
+			local corners = {}
+			local function addCorner(ax, ay, sx, sy)
+				local f = Instance.new("Frame")
+				f.AnchorPoint = Vector2.new(ax, ay)
+				f.Position = UDim2.new(ax, 0, ay, 0)
+				f.Size = UDim2.fromOffset(sx, sy)
+				f.BackgroundColor3 = ESP_ENEMY
+				f.BackgroundTransparency = 0.05
+				f.BorderSizePixel = 0
+				f.ZIndex = 6
+				f.Parent = box
+				table.insert(corners, f)
+			end
+			addCorner(0, 0, CORNER_LEN, 2); addCorner(0, 0, 2, CORNER_LEN)
+			addCorner(1, 0, CORNER_LEN, 2); addCorner(1, 0, 2, CORNER_LEN)
+			addCorner(0, 1, CORNER_LEN, 2); addCorner(0, 1, 2, CORNER_LEN)
+			addCorner(1, 1, CORNER_LEN, 2); addCorner(1, 1, 2, CORNER_LEN)
+
+			local name = Instance.new("TextLabel")
+			name.Name = "NameCard"
+			name.AnchorPoint = Vector2.new(0.5, 0)
+			name.Position = UDim2.new(0.5, 0, 0, -27)
+			name.Size = UDim2.fromOffset(220, 20)
+			name.BackgroundTransparency = 1
+			name.Font = Enum.Font.GothamBold
+			name.TextSize = 13
+			name.TextColor3 = Color3.new(1, 1, 1)
+			name.TextStrokeColor3 = Color3.new(0, 0, 0)
+			name.TextStrokeTransparency = 0.35
+			name.TextTruncate = Enum.TextTruncate.AtEnd
+			name.ZIndex = 7
+			name.Visible = false
+			name.Parent = root
+
+			local hpBack = Instance.new("Frame")
+			hpBack.Name = "HealthBack"
+			hpBack.AnchorPoint = Vector2.new(1, 0)
+			hpBack.Position = UDim2.new(0, -8, 0, 0)
+			hpBack.Size = UDim2.new(0, 4, 1, 0)
+			hpBack.BackgroundColor3 = Color3.new(0, 0, 0)
+			hpBack.BackgroundTransparency = 0.35
+			hpBack.BorderSizePixel = 0
+			hpBack.ZIndex = 6
+			hpBack.Visible = false
+			hpBack.Parent = root
+			Instance.new("UICorner", hpBack).CornerRadius = UDim.new(0, 2)
+			local hpFill = Instance.new("Frame")
+			hpFill.Name = "HealthFill"
+			hpFill.AnchorPoint = Vector2.new(0, 1)
+			hpFill.Position = UDim2.new(0, 0, 1, 0)
+			hpFill.Size = UDim2.new(1, 0, 1, 0)
+			hpFill.BackgroundColor3 = Color3.fromRGB(84, 240, 130)
+			hpFill.BorderSizePixel = 0
+			hpFill.ZIndex = 7
+			hpFill.Parent = hpBack
+			Instance.new("UICorner", hpFill).CornerRadius = UDim.new(0, 2)
+
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "OriSkinESP"
+			highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			highlight.Adornee = plr.Character
+			highlight.Parent = espFolder
+
+			return {
+				root = root, box = box, stroke = stroke, corners = corners,
+				name = name, hpBack = hpBack, hpFill = hpFill, highlight = highlight,
+			}
 		end
 
-		local function EnsurePlayerEsp(plr)
-			if plr == Player or exited then return end
+		-- per-frame: project each character to a crisp 2D box + card + health bar
+		local function EnsureEsp(plr, cam)
+			if exited then return end
 			local char = plr.Character
-			local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
-			local head = char and (char:FindFirstChild("Head") or hrp)
-			if not char or not hrp or not head then ClearPlayerEsp(plr); return end
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not char or not hrp or not hum or hum.Health <= 0 then
+				ClearPlayerEsp(plr)
+				return
+			end
+
 			local entry = espEntries[plr]
-			if not entry then entry = {}; espEntries[plr] = entry end
-			local col = GetEspColor(plr)
+			if not entry then entry = BuildEsp(plr); espEntries[plr] = entry end
+
+			local col = EspColor(plr)
+			local strokeCol = boxOutline and Color3.new(1, 1, 1) or col
+
+			-- through-wall body tint
 			if not entry.highlight or entry.highlight.Parent == nil then
 				local hl = Instance.new("Highlight")
-				hl.Name = "PoloSkinESP"
+				hl.Name = "OriSkinESP"
 				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 				hl.Adornee = char
 				hl.Parent = espFolder
@@ -447,75 +564,81 @@ local function LaunchHub()
 			elseif entry.highlight.Adornee ~= char then
 				entry.highlight.Adornee = char
 			end
-			entry.highlight.FillColor = col
-			entry.highlight.FillTransparency = espSkinTint
-			entry.highlight.OutlineColor = boxOutline and Color3.new(1, 1, 1) or col
-			entry.highlight.OutlineTransparency = 0.25
-			if not entry.box or entry.box.Parent == nil then
-				local box = Instance.new("BoxHandleAdornment")
-				box.Name = "PoloBoxESP"
-				box.AlwaysOnTop = true
-				box.ZIndex = 4
-				box.Transparency = 0.72
-				box.Adornee = hrp
-				box.Parent = espFolder
-				entry.box = box
-			elseif entry.box.Adornee ~= hrp then
-				entry.box.Adornee = hrp
-			end
-			entry.box.Color3 = col
-			entry.box.Size = GetCharBoxSize(char)
-			if not entry.billboard or entry.billboard.Parent == nil then
-				local bb = Instance.new("BillboardGui")
-				bb.Name = "PoloNameESP"
-				bb.AlwaysOnTop = true
-				bb.Size = UDim2.fromOffset(210, 34)
-				bb.StudsOffset = Vector3.new(0, 3.6, 0)
-				bb.Adornee = head
-				bb.Parent = espFolder
-				local card = Instance.new("Frame")
-				card.Size = UDim2.fromScale(1, 1)
-				card.BackgroundColor3 = Color3.fromRGB(16, 17, 24)
-				card.BackgroundTransparency = 0.22
-				card.BorderSizePixel = 0
-				card.Parent = bb
-				Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
-				local stroke = Instance.new("UIStroke")
-				stroke.Thickness = 1.2
-				stroke.Transparency = 0.35
-				stroke.Parent = card
-				local lbl = Instance.new("TextLabel")
-				lbl.Name = "Label"
-				lbl.Size = UDim2.new(1, -12, 1, 0)
-				lbl.Position = UDim2.fromOffset(6, 0)
-				lbl.BackgroundTransparency = 1
-				lbl.Font = Enum.Font.GothamBold
-				lbl.TextSize = 12
-				lbl.TextColor3 = Color3.new(1, 1, 1)
-				lbl.TextTruncate = Enum.TextTruncate.AtEnd
-				lbl.Parent = card
-				entry.billboard = bb
-				entry.card = card
-				entry.stroke = stroke
-				entry.label = lbl
-			elseif entry.billboard.Adornee ~= head then
-				entry.billboard.Adornee = head
-			end
-			local _, _, myHrp = Parts()
-			local distText = ""
-			local inRange = true
-			if myHrp then
-				local dist = (head.Position - myHrp.Position).Magnitude
-				inRange = dist <= espMaxDist
-				distText = string.format(" • %dm", math.floor(dist))
-			end
+
+			local myChar = Player.Character
+			local myHrp = myChar and myChar:FindFirstChild("HumanoidRootPart")
+			local dist = myHrp and (hrp.Position - myHrp.Position).Magnitude or 0
+			local inRange = dist <= espMaxDist
 			entry.highlight.Enabled = espBodyOn and inRange
-			entry.box.Enabled = espBoxOn and inRange
-			entry.billboard.Enabled = espNamesOn and inRange
-			if espNamesOn and inRange and entry.label then
-				entry.stroke.Color = col
-				entry.label.TextColor3 = Color3.new(1, 1, 1)
-				entry.label.Text = string.format("%s (@%s)%s", plr.DisplayName, plr.Name, distText)
+			if espBodyOn and inRange then
+				entry.highlight.FillColor = col
+				entry.highlight.FillTransparency = espSkinTint
+				entry.highlight.OutlineColor = strokeCol
+				entry.highlight.OutlineTransparency = 0.2
+			end
+
+			if not inRange or not (espBoxOn or espNamesOn) then
+				entry.root.Visible = false
+				return
+			end
+
+			-- bounding box -> screen rect (8 projected corners)
+			local ok, cf, size = pcall(function() return char:GetBoundingBox() end)
+			if not ok or typeof(cf) ~= "CFrame" then entry.root.Visible = false; return end
+			local hs = size * 0.5
+			local minX, minY, maxX, maxY = math.huge, math.huge, -math.huge, -math.huge
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sy in ipairs({ -1, 1 }) do
+					for _, sz in ipairs({ -1, 1 }) do
+						local world = cf:PointToWorldSpace(Vector3.new(hs.X * sx, hs.Y * sy, hs.Z * sz))
+						local vp = cam:WorldToViewportPoint(world)
+						if vp.Z > 0 then
+							if vp.X < minX then minX = vp.X end
+							if vp.X > maxX then maxX = vp.X end
+							if vp.Y < minY then minY = vp.Y end
+							if vp.Y > maxY then maxY = vp.Y end
+						end
+					end
+				end
+			end
+			if minX == math.huge then entry.root.Visible = false; return end
+
+			-- keep a tidy margin when the box is partially off-screen
+			minX = math.max(minX, 8); maxX = math.min(maxX, cam.ViewportSize.X - 8)
+			minY = math.max(minY, 8); maxY = math.min(maxY, cam.ViewportSize.Y - 8)
+			local w, h = maxX - minX, maxY - minY
+			if w < 12 or h < 16 then entry.root.Visible = false; return end
+
+			-- fade softly at the far edge of the ESP range
+			local fade = 1
+			if espMaxDist > 400 then
+				fade = math.clamp(1 - (dist - espMaxDist * 0.6) / (espMaxDist * 0.4), 0.3, 1)
+			end
+
+			entry.root.Visible = true
+			entry.root.Position = UDim2.fromOffset(minX, minY)
+			entry.root.Size = UDim2.fromOffset(w, h)
+
+			entry.box.Visible = espBoxOn
+			entry.stroke.Color = strokeCol
+			entry.stroke.Transparency = 0.08 + (1 - fade) * 0.7
+			for _, c in ipairs(entry.corners) do
+				c.BackgroundColor3 = strokeCol
+				c.BackgroundTransparency = 0.05 + (1 - fade) * 0.75
+			end
+
+			entry.name.Visible = espNamesOn
+			if espNamesOn then
+				entry.name.Text = string.format("%s  %dm", plr.DisplayName, math.floor(dist))
+				entry.name.TextTransparency = (1 - fade) * 0.8
+			end
+
+			entry.hpBack.Visible = espBoxOn or espNamesOn
+			if entry.hpBack.Visible then
+				local frac = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+				entry.hpFill.Size = UDim2.new(1, 0, frac, 0)
+				entry.hpFill.BackgroundColor3 = Color3.fromRGB(255, 84, 84):Lerp(Color3.fromRGB(84, 240, 130), frac)
+				entry.hpBack.BackgroundTransparency = 0.35 + (1 - fade) * 0.6
 			end
 		end
 
@@ -526,8 +649,18 @@ local function LaunchHub()
 				if next(espEntries) ~= nil then ClearAllEsp() end
 				return
 			end
+			local cam = workspace.CurrentCamera
+			if not cam then return end
+			local seen = {}
 			for _, plr in ipairs(Players:GetPlayers()) do
-				if plr ~= Player then EnsurePlayerEsp(plr) end
+				if plr ~= Player then
+					seen[plr] = true
+					EnsureEsp(plr, cam)
+				end
+			end
+			-- drop anyone who left the server without firing PlayerRemoving
+			for plr in pairs(espEntries) do
+				if not seen[plr] then ClearPlayerEsp(plr) end
 			end
 		end))
 		local function TargetSpeed() return (sprintOn or sprintHeld) and math.max(WalkSpeed, SPRINT_SPEED) or WalkSpeed end
@@ -605,7 +738,7 @@ local function LaunchHub()
 			flyVel = New("LinearVelocity", { Attachment0 = flyAtt, RelativeTo = Enum.ActuatorRelativeTo.World, MaxForce = 1e7, VectorVelocity = Vector3.zero }, hrp)
 			flyOri = New("AlignOrientation", { Attachment0 = flyAtt, Mode = Enum.OrientationAlignmentMode.OneAttachment, MaxTorque = 1e7, Responsiveness = 25, CFrame = hrp.CFrame.Rotation }, hrp)
 			setUI("fly", true)
-			flyConn = RunService.RenderStepped:Connect(function()
+			flyConn = RunService.RenderStepped:Connect(function(dt)
 				if exited or not flying or not hrp.Parent or not flyVel then StopFly(); return end
 				local cam = workspace.CurrentCamera
 				local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
@@ -625,13 +758,16 @@ local function LaunchHub()
 				end
 				if dir.Magnitude > 0 then dir = dir.Unit end
 				local mult = (sprintOn or sprintHeld) and 1.5 or 1
-				flyVel.VectorVelocity = dir * flySpeed * mult
+				-- ease into / out of motion instead of snapping to full speed
+				local want = dir * flySpeed * mult
+				local ease = 1 - math.exp(-14 * math.min(dt or 0.016, 0.1))
+				flyVel.VectorVelocity = flyVel.VectorVelocity:Lerp(want, ease)
 				if flat.Magnitude > 0.01 then flyOri.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit) end
 			end)
 		end
 
 		local function ClearGodConns() for _, c in ipairs(godConns) do c:Disconnect() end; table.clear(godConns) end
-		local function GetGodRemote() local folder = ReplicatedStorage:FindFirstChild("PoloRemotes"); return folder and folder:FindFirstChild("ToggleGodMode") end
+		local function GetGodRemote() local folder = ReplicatedStorage:FindFirstChild("OriRemotes"); return folder and folder:FindFirstChild("ToggleGodMode") end
 
 		local function HealClient(hum)
 			if exited or not godEnabled or serverGod or not hum or not hum.Parent then return end
@@ -699,7 +835,7 @@ local function LaunchHub()
 		end
 
 		task.spawn(function()
-			local folder = ReplicatedStorage:WaitForChild("PoloRemotes", 8)
+			local folder = ReplicatedStorage:WaitForChild("OriRemotes", 8)
 			local remote = folder and folder:WaitForChild("ToggleGodMode", 8)
 			if remote and not exited then
 				Track(remote.OnClientEvent:Connect(function(state)
@@ -712,14 +848,14 @@ local function LaunchHub()
 			end
 		end)
 
-		local function BuildPoloWorld()
-			if poloWorld and poloWorld.Parent then return end
-			poloWorld = New("Folder", { Name = "BY_POLO_WORLD" }, workspace)
-			New("Part", { Name = "PoloFloor", Size = Vector3.new(180,4,180), Position = poloSpawn.Position - Vector3.new(0,4,0), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromRGB(24,16,48) }, poloWorld)
-			New("Part", { Name = "PoloRing", Size = Vector3.new(120,1,120), Position = poloSpawn.Position - Vector3.new(0,1.8,0), Anchored = true, CanCollide = false, Material = Enum.Material.ForceField, Color = Theme.accent }, poloWorld)
+		local function BuildOriWorld()
+			if oriWorld and oriWorld.Parent then return end
+			oriWorld = New("Folder", { Name = "BY_ORI_WORLD" }, workspace)
+			New("Part", { Name = "OriFloor", Size = Vector3.new(180,4,180), Position = oriSpawn.Position - Vector3.new(0,4,0), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromRGB(24,16,48) }, oriWorld)
+			New("Part", { Name = "OriRing", Size = Vector3.new(120,1,120), Position = oriSpawn.Position - Vector3.new(0,1.8,0), Anchored = true, CanCollide = false, Material = Enum.Material.ForceField, Color = Theme.accent }, oriWorld)
 			for i = 1, 6 do
 				local a = (i/6)*math.pi*2
-				New("Part", { Name = "Pillar", Size = Vector3.new(5,42,5), Position = poloSpawn.Position + Vector3.new(math.cos(a)*56,19,math.sin(a)*56), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromHSV((i-1)/6,0.75,1) }, poloWorld)
+				New("Part", { Name = "Pillar", Size = Vector3.new(5,42,5), Position = oriSpawn.Position + Vector3.new(math.cos(a)*56,19,math.sin(a)*56), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromHSV((i-1)/6,0.75,1) }, oriWorld)
 			end
 		end
 
@@ -734,7 +870,7 @@ local function LaunchHub()
 			local forward = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
 			if forward.Magnitude < 0.1 then forward = Vector3.new(0,0,-1) end
 			forward = forward.Unit
-			tunnelFolder = New("Folder", { Name = "BY_POLO_WARP_TUNNEL" }, workspace)
+			tunnelFolder = New("Folder", { Name = "BY_ORI_WARP_TUNNEL" }, workspace)
 			local rings = {}
 			for i = 1, 10 do
 				local dist = 16 + i*14
@@ -768,12 +904,12 @@ local function LaunchHub()
 			end)
 		end
 
-		local function WarpToPolo()
+		local function WarpToOri()
 			local _, _, hrp = Parts()
 			if not hrp or warping then return end
 			if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
-			BuildPoloWorld()
-			PlayWarp(poloSpawn + Vector3.new(0,3,0))
+			BuildOriWorld()
+			PlayWarp(oriSpawn + Vector3.new(0,3,0))
 		end
 
 		local function ReturnBack()
@@ -929,7 +1065,7 @@ local function LaunchHub()
 				hopConn = TeleportService.TeleportInitFailed:Connect(function(plr, _result, err)
 					if typeof(plr) == "Instance" and plr ~= Player then return end
 					failed = true
-					warn("[POLO] Teleport failed: " .. tostring(err))
+					warn("[ORI] Teleport failed: " .. tostring(err))
 				end)
 				local function done(delay)
 					if hopConn then hopConn:Disconnect(); hopConn = nil end
@@ -943,11 +1079,11 @@ local function LaunchHub()
 					local target = list[attempts]
 					local ok = false
 					if target and target.id then
-						ok = pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, target.id, Player, { src = "polo-solo-hop" }) end)
+						ok = pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, target.id, Player, { src = "ori-solo-hop" }) end)
 					end
 					if not ok then
 						if attempts >= math.max(1, #list) then
-							ok = pcall(function() TeleportService:Teleport(game.PlaceId, Player, { src = "polo-solo-hop" }) end)
+							ok = pcall(function() TeleportService:Teleport(game.PlaceId, Player, { src = "ori-solo-hop" }) end)
 						end
 					end
 					if not ok then
@@ -960,7 +1096,7 @@ local function LaunchHub()
 					end
 				end
 				QueueSelfOnTeleport()
-				pcall(function() TeleportService:Teleport(game.PlaceId, Player, { src = "polo-solo-hop" }) end)
+				pcall(function() TeleportService:Teleport(game.PlaceId, Player, { src = "ori-solo-hop" }) end)
 				done(12)
 			end)
 			return true
@@ -987,7 +1123,7 @@ local function LaunchHub()
 
 		local function SetPrivateMode(v)
 			privateMode = v and true or false
-			envStore.POLO_PRIVATE_ON = privateMode
+			envStore.ORI_PRIVATE_ON = privateMode
 			setUI("privateMode", privateMode)
 			if privateConn then privateConn:Disconnect(); privateConn = nil end
 			if privateMode then
@@ -1004,12 +1140,13 @@ local function LaunchHub()
 			EnforcePrivate()
 		end
 
-		local Gui = New("ScreenGui", { Name = "BY_POLO_HUB", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true }, PlayerGui)
+		local Gui = New("ScreenGui", { Name = "BY_ORI_HUB", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true }, PlayerGui)
 		local PAD = 3
-		-- soft drop shadow behind the window (depth, "4K" feel)
-		local ShadowFar = New("Frame", { Name = "ShadowFar", Size = UDim2.new(1,86,1,86), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.80, BorderSizePixel = 0, ZIndex = 0 }, Gui)
+		-- soft drop shadow behind the window (depth, "4K" feel).
+		-- sized to the window only — a fullscreen shadow would dim the whole game.
+		local ShadowFar = New("Frame", { Name = "ShadowFar", Size = UDim2.fromOffset(876, 562), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.80, BorderSizePixel = 0, ZIndex = 0 }, Gui)
 		Corner(ShadowFar, 50)
-		local ShadowNear = New("Frame", { Name = "ShadowNear", Size = UDim2.new(1,34,1,34), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 1 }, Gui)
+		local ShadowNear = New("Frame", { Name = "ShadowNear", Size = UDim2.fromOffset(824, 510), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Color3.new(0,0,0), BackgroundTransparency = 0.58, BorderSizePixel = 0, ZIndex = 1 }, Gui)
 		Corner(ShadowNear, 32)
 		local Main = New("Frame", { Name = "Main", Size = UDim2.fromOffset(790,476), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5), BackgroundTransparency = 0.14, BorderSizePixel = 0, ClipsDescendants = false, ZIndex = 2, __theme = { BackgroundColor3 = "bg" } }, Gui)
 		Corner(Main, 22)
@@ -1018,10 +1155,16 @@ local function LaunchHub()
 		local RainbowBackGrad = New("UIGradient", { Color = RainbowSeq, Enabled = true }, RainbowBack2)
 		local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280,720)
 		local uiScale = New("UIScale", { Scale = math.clamp(math.min((vp.X-48)/790,(vp.Y-48)/476),0.5,1) }, Main)
+		-- the shadows mirror the window scale so they always hug it
+		local shadowScaleFar = New("UIScale", { Scale = uiScale.Scale }, ShadowFar)
+		local shadowScaleNear = New("UIScale", { Scale = uiScale.Scale }, ShadowNear)
 		if workspace.CurrentCamera then
 			Track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 				local cur = workspace.CurrentCamera.ViewportSize
-				uiScale.Scale = math.clamp(math.min((cur.X-48)/790,(cur.Y-48)/476),0.5,1)
+				local s = math.clamp(math.min((cur.X-48)/790,(cur.Y-48)/476),0.5,1)
+				uiScale.Scale = s
+				shadowScaleFar.Scale = s
+				shadowScaleNear.Scale = s
 			end))
 		end
 		local MainStroke = Stroke(Main, "line", 1, 0.85)
@@ -1029,7 +1172,7 @@ local function LaunchHub()
 		Corner(Inner, 19)
 		Stroke(Inner, "line", 1, 0.90)
 		decoFrame = New("Frame", { Name = "DesignDeco", Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, BorderSizePixel = 0 }, Inner)
-		local Mini = New("TextButton", { Name = "BYPOLO_MINI", Size = UDim2.fromOffset(218,46), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,14), BackgroundTransparency = 0.16, AutoButtonColor = false, Text = "By Ori889911 And Polo", Font = Enum.Font.GothamBlack, TextSize = 14, Visible = false, ZIndex = 30, __theme = { BackgroundColor3 = "title", TextColor3 = "text" } }, Gui)
+		local Mini = New("TextButton", { Name = "BYORI_MINI", Size = UDim2.fromOffset(218,46), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,14), BackgroundTransparency = 0.16, AutoButtonColor = false, Text = "By Ori889911 And Ori", Font = Enum.Font.GothamBlack, TextSize = 14, Visible = false, ZIndex = 30, __theme = { BackgroundColor3 = "title", TextColor3 = "text" } }, Gui)
 		Corner(Mini, 23)
 		AddGlassSheen(Mini, 0.78, 1)
 		local MiniStroke = Stroke(Mini, Color3.new(1,1,1), 2.2, 0)
@@ -1042,7 +1185,7 @@ local function LaunchHub()
 				end
 			end)
 			Track(UIS.InputChanged:Connect(function(input)
-				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
 					local d = input.Position - dragStart
 					Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset+d.X, startPos.Y.Scale, startPos.Y.Offset+d.Y)
 				end
@@ -1066,10 +1209,10 @@ local function LaunchHub()
 		New("Frame", { Size = UDim2.new(1,0,0,1), Position = UDim2.new(0,0,1,-1), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 0.88, BorderSizePixel = 0 }, TitleBar)
 		local Logo = New("Frame", { Size = UDim2.fromOffset(34,34), Position = UDim2.fromOffset(16,11), BackgroundTransparency = 0.08, BorderSizePixel = 0 }, TitleBar)
 		Corner(Logo, 12)
-		New("TextLabel", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "P", TextColor3 = Color3.new(1,1,1), Font = Enum.Font.GothamBold, TextSize = 16 }, Logo)
+		New("TextLabel", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "O", TextColor3 = Color3.new(1,1,1), Font = Enum.Font.GothamBold, TextSize = 16 }, Logo)
 		local LogoStroke = Stroke(Logo, Color3.new(1,1,1), 1.2, 0.72)
 		AddGlassSheen(Logo, 0.72, 1)
-		local TitleLabel = New("TextLabel", { Size = UDim2.fromOffset(240,20), Position = UDim2.fromOffset(60,9), BackgroundTransparency = 1, Text = "By Ori889911 And Polo", Font = Enum.Font.GothamBlack, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, __theme = { TextColor3 = "text" } }, TitleBar)
+		local TitleLabel = New("TextLabel", { Size = UDim2.fromOffset(240,20), Position = UDim2.fromOffset(60,9), BackgroundTransparency = 1, Text = "By Ori889911 And Ori", Font = Enum.Font.GothamBlack, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, __theme = { TextColor3 = "text" } }, TitleBar)
 		local VersionPill = New("Frame", { Size = UDim2.fromOffset(96,18), Position = UDim2.fromOffset(60,31), BackgroundTransparency = 0.78, BorderSizePixel = 0 }, TitleBar)
 		Corner(VersionPill, 9)
 		Stroke(VersionPill, "line", 1, 0.84)
@@ -1090,7 +1233,62 @@ local function LaunchHub()
 			return b
 		end
 		local MinBtn = TitleBtn("–", -94)
-		local CloseBtn = TitleBtn("✕", -52)
+		local CloseBtn = TitleBtn("×", -52)
+
+		-- smooth window dragging from the title bar (shadows follow along)
+		do
+			TitleBar.Active = true
+			local dragActive, dragStart, dragBase, targetOff = false, nil, nil, nil
+			local function ClampOffsets(ox, oy)
+				local cam = workspace.CurrentCamera
+				local vp = cam and cam.ViewportSize or UIS:GetViewportSize()
+				local hw = math.max(Main.AbsoluteSize.X, 120) * 0.5
+				local hh = math.max(Main.AbsoluteSize.Y, 80) * 0.5
+				local loX, hiX = hw - vp.X * 0.5 - 60, vp.X * 0.5 + 60 - hw
+				local loY, hiY = hh - vp.Y * 0.5, vp.Y * 0.5 - hh
+				if loX > hiX then hiX = loX end
+				if loY > hiY then hiY = loY end
+				return math.clamp(ox, loX, hiX), math.clamp(oy, loY, hiY)
+			end
+			local function ApplyOffset(ox, oy)
+				local p = UDim2.new(0.5, ox, 0.5, oy)
+				Main.Position = p
+				ShadowFar.Position = p
+				ShadowNear.Position = p
+			end
+			TitleBar.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+				if MinBtn:IsMouseOver() or CloseBtn:IsMouseOver() then return end
+				dragActive = true
+				dragStart = input.Position
+				dragBase = Main.Position
+				targetOff = { dragBase.X.Offset, dragBase.Y.Offset }
+			end)
+			Track(UIS.InputChanged:Connect(function(input)
+				if not dragActive then return end
+				if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then return end
+				local d = input.Position - dragStart
+				local ox, oy = ClampOffsets(dragBase.X.Offset + d.X, dragBase.Y.Offset + d.Y)
+				targetOff[1], targetOff[2] = ox, oy
+			end))
+			Track(UIS.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragActive = false
+				end
+			end))
+			Track(RunService.RenderStepped:Connect(function(dt)
+				if not targetOff then return end
+				local cur = Main.Position
+				local dx, dy = targetOff[1] - cur.X.Offset, targetOff[2] - cur.Y.Offset
+				if math.abs(dx) < 0.4 and math.abs(dy) < 0.4 then
+					if dx ~= 0 or dy ~= 0 then ApplyOffset(targetOff[1], targetOff[2]) end
+					return
+				end
+				local a = math.clamp(1 - math.exp(-26 * math.min(dt, 0.1)), 0, 1)
+				ApplyOffset(cur.X.Offset + dx * a, cur.Y.Offset + dy * a)
+			end))
+		end
+
 		local SIDE_W = 228
 		local Side = New("Frame", { Size = UDim2.new(0,SIDE_W,1,-56), Position = UDim2.fromOffset(0,56), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true }, Inner)
 		local SearchFrame = New("Frame", { Size = UDim2.new(1,-20,0,40), Position = UDim2.fromOffset(10,12), BackgroundTransparency = 0.35, BorderSizePixel = 0, __theme = { BackgroundColor3 = "row" } }, Side)
@@ -1312,9 +1510,9 @@ local function LaunchHub()
 		AddNav(gPlayer, "move", "⚡", "Movement", "speed jump sprint noclip walk run")
 		AddNav(gPlayer, "fly", "🕊️", "Flight", "fly flight air")
 		AddNav(gPlayer, "safe", "🛡️", "Survival", "god mode health heal")
-		AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp box body names outline hit chance")
+		AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp box body names outline hit chance auto fire shoot")
 		AddNav(gWorld, "players", "👥", "Players", "tp teleport bring goto players list")
-		AddNav(gWorld, "world", "🌌", "Travel", "warp teleport polo world return private solo server hop")
+		AddNav(gWorld, "world", "🌌", "Travel", "warp teleport ori world return private solo server hop")
 		AddNav(gHub, "look", "🎨", "Appearance", "theme design galaxy aurora sunset neon rainbow")
 		AddNav(gHub, "set", "⚙️", "Settings", "minimize exit hub close")
 		SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -1335,7 +1533,7 @@ local function LaunchHub()
 		-- client side only (camera + GUI) — never fires server remotes
 		-- ══════════════════════════════════════════════════════════
 		local FovCircle = New("Frame", {
-			Name = "POLO_FOV",
+			Name = "ORI_FOV",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(fovSize, fovSize),
@@ -1357,7 +1555,7 @@ local function LaunchHub()
 		rayParams.FilterType = Enum.RaycastFilterType.Exclude
 		rayParams.IgnoreWater = true
 
-		local lockOn, lockUntil = false, 0
+		local lockOn, aimTarget = false, nil
 
 		local function IsEnemy(plr)
 			if plr == Player then return false end
@@ -1414,40 +1612,115 @@ local function LaunchHub()
 			return best
 		end
 
-		-- pulse the ring, then camera-only lerp towards the locked target
-		Track(RunService.RenderStepped:Connect(function(dt)
-			if exited or not aimOn then return end
-			local cam = workspace.CurrentCamera
-			if not cam then return end
+		-- auto fire: a steady click cadence while the aimbot holds a lock.
+		-- skips the click if the cursor sits on an interactive GUI (ours or
+		-- the game's) so it can never press a button by accident.
+		local function PointerOverGui()
+			local blocked = false
+			local ok, objs = pcall(function()
+				local ml = UIS:GetMouseLocation()
+				return GuiService:GetGuiObjectsAtPosition(ml.X, ml.Y)
+			end)
+			if ok and type(objs) == "table" then
+				for _, o in ipairs(objs) do
+					if o:IsA("GuiButton") or o:IsA("TextBox") or o.Active then
+						blocked = true
+						break
+					end
+				end
+			end
+			return blocked
+		end
+
+		local function AutoShootClick()
+			if typing() or PointerOverGui() then return end
+			if type(mouse1click) == "function" then
+				pcall(mouse1click)
+				return
+			end
+			local done = pcall(function()
+				VirtualUser:MouseButton1Down()
+				VirtualUser:MouseButton1Up()
+			end)
+			if not done then
+				pcall(function()
+					local ml = UIS:GetMouseLocation()
+					UIS:SendMouseButtonEvent(ml.X, ml.Y, 0, false, game, 0)
+				end)
+			end
+		end
+
+		-- smooth camera assist.
+		-- bound AFTER the stock camera script (Camera priority + 1) so the
+		-- default camera can't overwrite our aim every frame — that override
+		-- is what made the old aimbot do nothing.
+		local AIM_STEP = "ORI_AimAssistStep"
+		pcall(function() RunService:UnbindFromRenderStep(AIM_STEP) end)
+		pcall(RunService.BindToRenderStep, RunService, AIM_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
+			if exited or not aimOn then
+				lockOn = false
+				aimTarget = nil
+				fireTimer = 0
+				return
+			end
 
 			FovStroke.Transparency = 0.15 + math.sin(os.clock() * 2.4) * 0.1
 			FovStroke.Color = lockOn and Accent or Color3.new(1, 1, 1)
 
-			if typing() then return end
-			local target = FindTarget()
-			if not target then
-				lockOn = false
-				return
+			local cam = workspace.CurrentCamera
+			if not cam then return end
+			if typing() then lockOn = false; aimTarget = nil; return end
+
+			local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
+			local radius = fovSize * 0.5
+
+			-- hold the lock while the target stays in range, on screen and visible
+			local target = aimTarget
+			if target then
+				local head, char = GetHead(target)
+				local keep = false
+				if head then
+					local vp, onScreen = cam:WorldToViewportPoint(head.Position)
+					if onScreen and vp.Z > 0
+						and (Vector2.new(vp.X, vp.Y) - center).Magnitude <= radius * 1.5
+						and RayVisible(cam.CFrame.Position, head.Position, char) then
+						keep = true
+					end
+				end
+				if not keep then target = nil end
 			end
 
-			local now = os.clock()
-			if not lockOn or now >= lockUntil then
-				lockOn = (math.random(100) <= hitChance)
-				lockUntil = now + 0.35
+			if not target then
+				target = FindTarget()
+				-- hit chance is rolled once, when a fresh lock is taken
+				if target and math.random(100) > hitChance then target = nil end
+				aimTarget = target
 			end
-			if not lockOn then return end
+			if not target then lockOn = false; return end
 
 			local head = GetHead(target)
-			if not head then return end
+			if not head then lockOn = false; aimTarget = nil; return end
+			lockOn = true
 
+			-- frame-rate independent smoothing (same feel at 30 / 60 / 144 fps)
 			local desired = CFrame.lookAt(cam.CFrame.Position, head.Position)
-			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 14, 0, 1))
-		end))
+			local alpha = 1 - math.exp(-16 * math.min(dt, 0.1))
+			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(alpha, 0, 1))
+
+			-- optional auto fire: steady shots while the lock holds
+			if autoFire then
+				fireTimer = fireTimer + (dt or 0.016)
+				if fireTimer >= 0.1 then
+					fireTimer = 0
+					AutoShootClick()
+				end
+			end
+		end)
 
 		local function SetAimbot(v)
 			aimOn = v and true or false
 			FovCircle.Visible = aimOn
-			if not aimOn then lockOn = false end
+			if not aimOn then lockOn = false; aimTarget = nil end
 		end
 
 		local function SetFov(px)
@@ -1477,9 +1750,9 @@ local function LaunchHub()
 		local pSafe = CreatePage("safe"); local lSafe = CreateList(pSafe)
 		ui.god = ToggleRow(lSafe, "God mode", "Heals you whenever you take damage. Client-side only.", function(v) SetGod(v) end)
 		local pShoot = CreatePage("shoot"); local lShoot = CreateList(pShoot)
-		ui.espBox = ToggleRow(lShoot, "ESP box", "3D cube outline around players.", function(v) espBoxOn = v; ui.espBox.Set(v) end)
+		ui.espBox = ToggleRow(lShoot, "ESP box", "Crisp 2D box with corner brackets.", function(v) espBoxOn = v; ui.espBox.Set(v) end)
 		ui.espBody = ToggleRow(lShoot, "ESP body", "Skin-safe highlight through walls.", function(v) espBodyOn = v; ui.espBody.Set(v) end)
-		ui.names = ToggleRow(lShoot, "ESP names", "Styled name & distance card above heads.", function(v) espNamesOn = v; ui.names.Set(v) end)
+		ui.names = ToggleRow(lShoot, "ESP names", "Name, distance & health bar on every box.", function(v) espNamesOn = v; ui.names.Set(v) end)
 		ui.espDist = StepperRow(lShoot, "ESP max dist", "Maximum ESP range in studs.", function() return tostring(espMaxDist) end, function(d) espMaxDist = math.clamp(espMaxDist+d*250,250,5000) end)
 		ui.outline = ToggleRow(lShoot, "ESP outline", "White outline around highlighted bodies.", function(v) boxOutline = v; ui.outline.Set(v) end)
 		ui.aim = ToggleRow(lShoot, "Aimbot FOV", "Camera-only FOV circle & soft assist.", function(v)
@@ -1488,6 +1761,9 @@ local function LaunchHub()
 		end)
 		ui.fov = StepperRow(lShoot, "FOV radius", "Size of the aim circle in pixels.", function() return tostring(fovSize) end, function(d) SetFov(fovSize + d * 30) end)
 		ui.hit = StepperRow(lShoot, "Hit chance", "Assist strength percentage.", function() return tostring(hitChance).."%"end, function(d) SetHit(hitChance + d * 5) end)
+		ui.autoFire = ToggleRow(lShoot, "Auto fire", "Shoots by itself while the aimbot is locked.", function(v)
+			autoFire = v; fireTimer = 0; ui.autoFire.Set(v)
+		end)
 		local pPlayers = CreatePage("players"); local lPlayersTop = CreateList(pPlayers)
 		local playersStatusRow = CreateRow(lPlayersTop, "Server players", "Long-range TP enabled. Return spot is saved.", false, 40)
 		ActionRow(lPlayersTop, "Refresh players", "Update the list of players in this server.", function() RefreshPlayersList() end, false)
@@ -1518,7 +1794,7 @@ local function LaunchHub()
 		Track(Players.PlayerAdded:Connect(function() if not exited and selectedPage == "players" then RefreshPlayersList() end end))
 		Track(Players.PlayerRemoving:Connect(function() if not exited and selectedPage == "players" then task.delay(0.1, RefreshPlayersList) end end))
 		local pWorld = CreatePage("world"); local lWorld = CreateList(pWorld)
-		ActionRow(lWorld, "Warp to BY POLO World", "Tunnel into the sky arena. Your spot is saved.", WarpToPolo, true)
+		ActionRow(lWorld, "Warp to BY ORI World", "Tunnel into the sky arena. Your spot is saved.", WarpToOri, true)
 		ActionRow(lWorld, "Return to previous spot", "Warp back to where you left.", ReturnBack, false)
 		local lServer = CreateList(pWorld)
 		ui.privateMode = ToggleRow(lServer, "Private mode", "Takes you to a solo public server.", function(v) SetPrivateMode(v) end)
@@ -1543,8 +1819,10 @@ local function LaunchHub()
 			if exited then return end; exited = true
 			espBodyOn = false; espBoxOn = false; espNamesOn = false; ClearAllEsp()
 			if espFolder then pcall(function() espFolder:Destroy() end) end
+			if espGui then pcall(function() espGui:Destroy() end) end
+			pcall(function() RunService:UnbindFromRenderStep("ORI_AimAssistStep") end)
 			if StopStarField then StopStarField() end
-			StopFly(); StopNoclip(); privateMode = false; envStore.POLO_PRIVATE_ON = false
+			StopFly(); StopNoclip(); privateMode = false; envStore.ORI_PRIVATE_ON = false
 			if privateConn then privateConn:Disconnect(); privateConn = nil end
 			if hopConn then hopConn:Disconnect(); hopConn = nil end
 			godEnabled = false; serverGod = false; ApplyClientGod(false); ClearGodConns()
@@ -1553,12 +1831,12 @@ local function LaunchHub()
 			statsManaged = false; ApplyStats()
 			if warpConn then warpConn:Disconnect(); warpConn = nil end
 			if tunnelFolder then tunnelFolder:Destroy(); tunnelFolder = nil end
-			if poloWorld then poloWorld:Destroy(); poloWorld = nil end
+			if oriWorld then oriWorld:Destroy(); oriWorld = nil end
 			for _, c in ipairs(allConns) do pcall(function() c:Disconnect() end) end; table.clear(allConns)
-			if envStore.POLO_HUB_EXIT == ExitHub then envStore.POLO_HUB_EXIT = nil end
+			if envStore.ORI_HUB_EXIT == ExitHub then envStore.ORI_HUB_EXIT = nil end
 			if Gui and Gui.Parent then Gui:Destroy() end
 		end
-		envStore.POLO_HUB_EXIT = ExitHub
+		envStore.ORI_HUB_EXIT = ExitHub
 		ActionRow(lSet, "Minimize hub", "Hide window to the floating bar.", MinimizeHub, false)
 		ActionRow(lSet, "Exit hub", "Clean up everything and remove the UI.", ExitHub, false)
 		MinBtn.MouseButton1Click:Connect(MinimizeHub)
@@ -1673,241 +1951,4 @@ local function LaunchHub()
 					holder = holder, rings = rings,
 					x = nx, y = ny,
 					ph = rng:NextNumber(0, 6.283),
-					sp = rng:NextNumber(0.07, 0.16),
-					drift = rng:NextNumber(-2.2, 2.2),
-				})
-			end
-
-			-- ── stars: three parallax layers, crisp & tiny ──
-			local layers = {
-				{ count = 90, minS = 1, maxS = 1, spd = 2.6,  baseT = 0.52, amp = 0.22, bloom = false, sat = 0.42 },
-				{ count = 70, minS = 1, maxS = 2, spd = 5.5,  baseT = 0.36, amp = 0.26, bloom = false, sat = 0.60 },
-				{ count = 45, minS = 2, maxS = 3, spd = 10.0, baseT = 0.16, amp = 0.30, bloom = true,  sat = 0.68 },
-			}
-
-			for _, L in ipairs(layers) do
-				for _ = 1, L.count do
-					local size = rng:NextInteger(L.minS, L.maxS)
-					local fx, fy = math.floor(rng:NextNumber(-6, w + 6)), math.floor(rng:NextNumber(-6, h + 6))
-
-					-- ~45% stay pure white, the rest are colored and keep shifting hue
-					local sat = (rng:NextNumber() < 0.45) and 0 or rng:NextNumber(0.2, L.sat)
-					local hue = rng:NextNumber(0, 1)
-					local val = rng:NextNumber(0.8, 1)
-					local col = Color3.fromHSV(hue, sat, val)
-
-					local parts = {}
-					local function addPart(pw, ph, ox, oy, tr, isCore)
-						local fr = New("Frame", {
-							Size = UDim2.fromOffset(pw, ph),
-							Position = UDim2.fromOffset(fx + ox, fy + oy),
-							BackgroundColor3 = col,
-							BackgroundTransparency = tr,
-							BorderSizePixel = 0,
-						}, decoFrame)
-						Corner(fr, math.min(pw, ph))
-						table.insert(parts, { f = fr, ox = ox, oy = oy, tr = tr, core = isCore })
-					end
-
-					-- layered bloom (nested halos read as a soft radial glow, no hard edge)
-					local wantBloom = L.bloom and rng:NextNumber() < 0.4
-					if wantBloom then
-						addPart(size + 10, size + 10, -5, -5, 0.962)
-						addPart(size + 4,  size + 4,  -2, -2, 0.905)
-					end
-
-					-- cross sparkle on the very brightest
-					local wantFlare = wantBloom and rng:NextNumber() < 0.35
-					if wantFlare then
-						local fl = rng:NextInteger(9, 13)
-						addPart(fl, 1, math.floor((size - fl) / 2), math.floor((size - 1) / 2), 0.72)
-						addPart(1, fl, math.floor((size - 1) / 2), math.floor((size - fl) / 2), 0.72)
-					end
-
-					addPart(size, size, 0, 0, L.baseT, true)
-
-					-- slow drift, each layer its own speed
-					local ang = rng:NextNumber(-0.55, 0.55)
-					if rng:NextNumber() < 0.5 then ang = ang + math.pi end
-					local spd = L.spd * rng:NextNumber(0.6, 1.4)
-
-					table.insert(sf.stars, {
-						parts = parts,
-						x = fx, y = fy,
-						vx = math.cos(ang) * spd,
-						vy = math.sin(ang) * spd * 0.55,
-						baseT = L.baseT, amp = L.amp,
-						freq = rng:NextNumber(1.1, 3.4),
-						ph = rng:NextNumber(0, 6.283),
-						hue = hue, sat = sat, val = val,
-						hs = rng:NextNumber(0.012, 0.04) * ((rng:NextNumber() < 0.5) and -1 or 1),
-					})
-				end
-			end
-
-			sf.sizeConn = decoFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-				local s = decoFrame.AbsoluteSize
-				if s.X > 40 and s.Y > 40 then sf.w, sf.h = s.X, s.Y end
-			end)
-		end
-
-		UpdateStarField = function(dt)
-			local sf = starField
-			if not sf or exited or not Main.Visible then return end
-			if dt > 0.05 then dt = 0.05 end
-			sf.t = sf.t + dt
-
-			-- nebula wisps: slow drift + gentle breathing
-			for _, wp in ipairs(sf.wisps) do
-				wp.x = wp.x + wp.drift * dt
-				if wp.x > sf.w + 170 then wp.x = -210 elseif wp.x < -210 then wp.x = sf.w + 170 end
-				wp.holder.Position = UDim2.fromOffset(math.floor(wp.x), wp.y)
-				local breathe = math.sin(sf.t * wp.sp + wp.ph) * 0.018
-				for _, r in ipairs(wp.rings) do
-					r.f.BackgroundTransparency = math.clamp(r.t + breathe, 0.84, 0.995)
-				end
-			end
-
-			-- stars: drift + twinkle (colour refresh at 10 Hz)
-			sf.colorAcc = sf.colorAcc + dt
-			local recolor = sf.colorAcc >= 0.1
-			if recolor then sf.colorAcc = 0 end
-
-			for _, s in ipairs(sf.stars) do
-				s.x = s.x + s.vx * dt
-				s.y = s.y + s.vy * dt
-				if s.x > sf.w + 6 then s.x = s.x - sf.w - 12 elseif s.x < -6 then s.x = s.x + sf.w + 12 end
-				if s.y > sf.h + 6 then s.y = s.y - sf.h - 12 elseif s.y < -6 then s.y = s.y + sf.h + 12 end
-
-				local px, py = math.floor(s.x), math.floor(s.y)
-				local tw = math.sin(sf.t * s.freq + s.ph) * s.amp
-				local c
-				if recolor and s.sat > 0 then
-					c = Color3.fromHSV((s.hue + sf.t * s.hs) % 1, s.sat, s.val)
-				end
-				for _, p in ipairs(s.parts) do
-					p.f.Position = UDim2.fromOffset(px + p.ox, py + p.oy)
-					if p.core then
-						p.f.BackgroundTransparency = math.clamp(s.baseT + tw, 0.05, 0.96)
-					end
-					if c then p.f.BackgroundColor3 = c end
-				end
-			end
-
-			-- meteors
-			sf.meteorIn = sf.meteorIn - dt
-			if sf.meteorIn <= 0 then
-				sf.meteorIn = sf.rng:NextNumber(7, 15)
-				SpawnMeteor(sf, sf.rng)
-			end
-			for i = #sf.meteors, 1, -1 do
-				local mm = sf.meteors[i]
-				mm.life = mm.life + dt
-				mm.x = mm.x + mm.dx * dt
-				mm.y = mm.y + mm.dy * dt
-				mm.f.Position = UDim2.fromOffset(math.floor(mm.x), math.floor(mm.y))
-				-- fade out as it crosses the sky
-				local fade = math.clamp((mm.life - 0.7) / 0.9, 0, 1)
-				mm.f.BackgroundTransparency = 0.12 + fade * 0.88
-				if mm.life > 1.7 or mm.x < -mm.len - 80 or mm.x > sf.w + mm.len + 80 or mm.y > sf.h + 90 then
-					pcall(function() mm.f:Destroy() end)
-					table.remove(sf.meteors, i)
-				end
-			end
-		end
-
-		BuildDeco = function(kind)
-			StopStarField()
-			table.clear(decoUpdaters)
-			for _, ch in ipairs(decoFrame:GetChildren()) do ch:Destroy() end
-			if kind == "sheen" then
-				AddGlassSheen(decoFrame, 0.84, 1)
-			elseif kind == "stars" then
-				BuildStarField()
-			elseif kind == "aurora" then
-				-- three soft light bands, edges fade out (they run off-screen so no hard cut)
-				for _, b in ipairs({ {0.06, 0.30, 0.30}, {0.40, 0.34, 0.55}, {0.72, 0.28, 0.78} }) do
-					local band = New("Frame", { Size = UDim2.new(1.35,0,0,b[2]), Position = UDim2.fromScale(-0.17, b[1]), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Rotation = b[3] * 6 }, decoFrame)
-					New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Theme.accent:Lerp(Color3.new(1,1,1), 0.25)), Transparency = NumberSequence.new({
-						NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, b[3]), NumberSequenceKeypoint.new(1, 1),
-					}) }, band)
-					table.insert(decoUpdaters, function(t)
-						band.BackgroundColor3 = t.accent
-						local g = band:FindFirstChildOfClass("UIGradient")
-						if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.new(1,1,1), 0.25)) end
-					end)
-				end
-			elseif kind == "sunset" then
-				-- warm glow rising from the bottom edge, fades upward
-				local glow = New("Frame", { Size = UDim2.new(1.4,0,0.5,0), Position = UDim2.fromScale(-0.2,0.6), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0 }, decoFrame)
-				New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Color3.fromRGB(255,90,140)), Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82),
-				}) }, glow)
-				local horizon = New("Frame", { Size = UDim2.new(1.3,0,0,2), Position = UDim2.fromScale(-0.15,0.72), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.55, BorderSizePixel = 0 }, decoFrame)
-				New("UIGradient", { Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1),
-				}) }, horizon)
-				table.insert(decoUpdaters, function(t)
-					glow.BackgroundColor3 = t.accent; horizon.BackgroundColor3 = t.accent
-					local g = glow:FindFirstChildOfClass("UIGradient")
-					if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.fromRGB(255,90,140), 0.5)) end
-				end)
-			elseif kind == "grid" then
-				for x = 0.1, 0.9, 0.1 do
-					New("Frame", { Size = UDim2.new(0,1,1,0), Position = UDim2.fromScale(x,0), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.93, BorderSizePixel = 0 }, decoFrame)
-				end
-				for y = 0.12, 0.94, 0.12 do
-					New("Frame", { Size = UDim2.new(1,0,0,1), Position = UDim2.fromScale(0,y), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.95, BorderSizePixel = 0 }, decoFrame)
-				end
-			end
-		end
-		PaintBorder = function()
-			if not rainbowOn then MainStroke.Color = Theme.off; MiniStroke.Color = Theme.off
-			else MainStroke.Color = Theme.line; MiniStroke.Color = Color3.new(1,1,1) end
-		end
-		ApplyTheme = function()
-			for _, b in ipairs(themeBindings) do pcall(function() b.obj[b.prop] = Theme[b.key] end) end
-			SetAccent(Theme.accent); BuildDeco(Theme.deco)
-			for _, fn in ipairs(decoUpdaters) do fn(Theme) end
-			if designBtns then for i, st in ipairs(designBtns) do st.Transparency = (i == themeIdx) and 0 or 1 end end
-			PaintBorder()
-			if selectedPage then Switch(selectedPage) end
-		end
-		Track(UIS.InputBegan:Connect(function(input, processed)
-			if exited or processed then return end
-			if input.KeyCode == TOGGLE_KEY then if Main.Visible then MinimizeHub() else RestoreHub() end
-			elseif input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = true; if statsManaged then ApplyStats() end end
-		end))
-		Track(UIS.InputEnded:Connect(function(input)
-			if exited then return end
-			if input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false; if statsManaged then ApplyStats() end end
-		end))
-		ApplyTheme()
-		ui.rainbow.Set(true); ui.espBox.Set(true); ui.espBody.Set(false); ui.names.Set(true); ui.outline.Set(true)
-		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
-		SyncGodUI(); Switch("move")
-		print("BY POLO HUB V5.7 LOADED!")
-	end)
-end
-
-local function TryUnlock()
-	local val = string.gsub(InputBox.Text, "%s+", "")
-	if ValidCode(val) then
-		LaunchHub()
-	else
-		ErrLbl.Text = "❌  קוד שגוי — בדוק באתר"
-		InputStroke.Color = Color3.fromRGB(240,71,71)
-		InputStroke.Transparency = 0.1
-		task.spawn(ShakeCard)
-		task.delay(2.2, function()
-			ErrLbl.Text = ""
-			InputStroke.Color = Color3.fromRGB(88,101,242)
-			InputStroke.Transparency = 0.5
-		end)
-	end
-end
-
-BtnClick.MouseButton1Click:Connect(TryUnlock)
-InputBox:GetPropertyChangedSignal("Text"):Connect(function()
-	if #string.gsub(InputBox.Text, "%s+", "") == 6 then TryUnlock() end
-end)
+					sp = rng:NextNumber(0.07, 0.16
