@@ -1,12 +1,9 @@
 --[[
-	BY POLO HUB V5.1 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.2 — "By Ori889911 And Polo" (iOS Glass Edition)
 
-- 5 built-in DESIGNS (no color pickers — just switch looks):
-  1. Midnight Glass  2. Galaxy (stars)  3. Aurora  4. Sunset  5. Cyber Neon
-- Smooth tab animations: slide + fade on page switch, nav shift, deco parallax & button pop.
-- "Shooters" page: FOV circle, hit chance, name tags & target outline.
-- "Players" page: live server list + TP button (saves return spot).
-- Fixed solo-server hopping: pagination, retries, teleport-failure recovery.
+- Re-execute safe: cleans up previous hub instance, connections, loops & world objects.
+- Long-range TP: StreamingEnabled stream request + retry + velocity reset + fly-safe.
+- 5 built-in DESIGNS, Smooth tab animations, Shooters, Players, Travel & Solo Hop.
 
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
@@ -23,11 +20,26 @@ local HttpService = game:GetService("HttpService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "5.1"
+local VERSION = "5.2"
 local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
+
+local function GetEnvStore()
+	if type(getgenv) == "function" then
+		local ok, env = pcall(getgenv)
+		if ok and type(env) == "table" then return env end
+	end
+	return shared
+end
+
+local envStore = GetEnvStore()
+
+-- Cleanly destroy any previously running hub instance before re-executing
+if type(envStore.POLO_HUB_EXIT) == "function" then
+	pcall(envStore.POLO_HUB_EXIT)
+end
 
 -- cleanup of older copies & legacy revive/diag GUIs
 for _, gui in ipairs(PlayerGui:GetChildren()) do
@@ -76,7 +88,7 @@ local warpConn, tunnelFolder, poloWorld
 local savedReturnCFrame
 local poloSpawn = CFrame.new(0, 5000, 0)
 
-local privateMode = false
+local privateMode = (envStore.POLO_PRIVATE_ON == true)
 local privateConn
 local hopping = false
 
@@ -87,19 +99,9 @@ local showNames = true
 local boxOutline = true
 local hitChance = 85
 
-local function GetEnvStore()
-	if type(getgenv) == "function" then
-		local ok, env = pcall(getgenv)
-		if ok and type(env) == "table" then return env end
-	end
-	return shared
-end
-
-local envStore = GetEnvStore()
-privateMode = (envStore.POLO_PRIVATE_ON == true)
-
 local allConns = {}
 local ui = {}
+local exited = false
 
 local function Track(c)
 	table.insert(allConns, c)
@@ -308,7 +310,7 @@ local function ApplyStats()
 end
 
 Track(RunService.Heartbeat:Connect(function()
-	if not statsManaged then return end
+	if exited or not statsManaged then return end
 	local _, hum = Parts()
 	if hum and (hum.WalkSpeed ~= TargetSpeed() or hum.JumpPower ~= JumpPower) then
 		hum.WalkSpeed = TargetSpeed()
@@ -335,6 +337,7 @@ local function StartNoclip()
 	noclipOn = true
 	setUI("noclip", true)
 	noclipConn = RunService.Stepped:Connect(function()
+		if exited then return end
 		local char = Player.Character
 		if not char then return end
 		for _, o in ipairs(char:GetDescendants()) do
@@ -393,7 +396,7 @@ local function StartFly()
 	setUI("fly", true)
 
 	flyConn = RunService.RenderStepped:Connect(function()
-		if not flying or not hrp.Parent or not flyVel then
+		if exited or not flying or not hrp.Parent or not flyVel then
 			StopFly()
 			return
 		end
@@ -440,7 +443,7 @@ local function GetGodRemote()
 end
 
 local function HealClient(hum)
-	if not godEnabled or serverGod or not hum or not hum.Parent then return end
+	if exited or not godEnabled or serverGod or not hum or not hum.Parent then return end
 	pcall(function()
 		if hum.MaxHealth ~= math.huge then hum.MaxHealth = math.huge end
 		if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
@@ -472,7 +475,7 @@ local function ApplyClientGod(state)
 			if h and godEnabled and not serverGod then ProtectHumanoid(h) end
 		end))
 		table.insert(godConns, RunService.Heartbeat:Connect(function()
-			if not godEnabled or serverGod then return end
+			if exited or not godEnabled or serverGod then return end
 			local _, h = Parts()
 			if h then HealClient(h) end
 		end))
@@ -506,7 +509,7 @@ local function SetGod(desired)
 	if remote then
 		pcall(function() remote:FireServer(desired) end)
 		task.delay(0.45, function()
-			if serverGod then return end
+			if exited or serverGod then return end
 			godEnabled = desired
 			ApplyClientGod(desired)
 			SyncGodUI()
@@ -522,8 +525,9 @@ end
 task.spawn(function()
 	local folder = ReplicatedStorage:WaitForChild("PoloRemotes", 8)
 	local remote = folder and folder:WaitForChild("ToggleGodMode", 8)
-	if remote then
+	if remote and not exited then
 		Track(remote.OnClientEvent:Connect(function(state)
+			if exited then return end
 			serverGod = (state == true)
 			godEnabled = serverGod
 			if serverGod then ClearGodConns() end
@@ -533,7 +537,7 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------
--- WORLD / WARP & PLAYER TP
+-- WORLD / WARP & LONG-RANGE PLAYER TP
 ---------------------------------------------------------------------
 local function BuildPoloWorld()
 	if poloWorld and poloWorld.Parent then return end
@@ -595,6 +599,10 @@ local function PlayWarp(target, onDone)
 
 	local elapsed = 0
 	warpConn = RunService.RenderStepped:Connect(function(dt)
+		if exited then
+			if warpConn then warpConn:Disconnect(); warpConn = nil end
+			return
+		end
 		elapsed = elapsed + dt
 		local t = math.clamp(elapsed / 1.15, 0, 1)
 		for _, r in ipairs(rings) do
@@ -607,6 +615,7 @@ local function PlayWarp(target, onDone)
 			warpConn = nil
 			char:PivotTo(target)
 			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
 			hrp.Anchored = wasAnchored
 			TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = origFov }):Play()
 			if tunnelFolder then tunnelFolder:Destroy(); tunnelFolder = nil end
@@ -631,16 +640,67 @@ local function ReturnBack()
 	PlayWarp(target, function() savedReturnCFrame = nil end)
 end
 
-local function TeleportToPlayer(targetPlr)
+local function StreamAroundPos(pos)
+	if workspace.StreamingEnabled and type(Player.RequestStreamAroundAsync) == "function" then
+		pcall(function()
+			Player:RequestStreamAroundAsync(pos, 6)
+		end)
+	end
+end
+
+local function ResetCharVelocity(char)
+	for _, d in ipairs(char:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.AssemblyLinearVelocity = Vector3.zero
+			d.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+end
+
+local function TeleportToPlayer(targetPlr, onStatus)
 	if not targetPlr or targetPlr == Player then return false end
-	local char, _, hrp = Parts()
+	local char, hum, hrp = Parts()
+	if not char or not hum or not hrp then return false end
+
 	local tChar = targetPlr.Character
-	local tHrp = tChar and tChar:FindFirstChild("HumanoidRootPart")
-	if not char or not hrp or not tHrp then return false end
+	local tHrp = tChar and (tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChildWhichIsA("BasePart"))
+	if not tHrp then
+		if onStatus then onStatus("Waiting for " .. targetPlr.Name .. " stream...") end
+		StreamAroundPos(workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or hrp.Position)
+		tChar = targetPlr.Character
+		tHrp = tChar and (tChar:FindFirstChild("HumanoidRootPart") or tChar:FindFirstChildWhichIsA("BasePart"))
+		if not tHrp then return false end
+	end
+
 	if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
-	local dest = tHrp.CFrame * CFrame.new(0, 0, -4) + Vector3.new(0, 2, 0)
-	char:PivotTo(dest)
-	hrp.AssemblyLinearVelocity = Vector3.zero
+
+	local targetPos = tHrp.Position
+	StreamAroundPos(targetPos)
+
+	local wasFly = flying
+	if wasFly then StopFly() end
+
+	local dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (tHrp.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
+	for attempt = 1, 3 do
+		char:PivotTo(dest)
+		ResetCharVelocity(char)
+		local freshChar = targetPlr.Character
+		local freshHrp = freshChar and freshChar:FindFirstChild("HumanoidRootPart")
+		if freshHrp then
+			targetPos = freshHrp.Position
+			dest = CFrame.lookAt(targetPos + Vector3.new(0, 3.5, 0) - (freshHrp.CFrame.LookVector * 4), targetPos + Vector3.new(0, 1.5, 0))
+		end
+		if (hrp.Position - targetPos).Magnitude < 16 then
+			break
+		end
+		task.wait(0.08)
+	end
+
+	if wasFly then
+		task.delay(0.12, function()
+			if not exited then StartFly() end
+		end)
+	end
 	return true
 end
 
@@ -977,7 +1037,7 @@ do
 		end
 	end)
 	Track(UIS.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
@@ -990,7 +1050,7 @@ do
 end
 
 Track(RunService.RenderStepped:Connect(function(dt)
-	if not rainbowOn then return end
+	if exited or not rainbowOn then return end
 	local step = dt * 110
 	if Main.Visible then
 		RainbowBackGrad.Rotation = (RainbowBackGrad.Rotation + step) % 360
@@ -1567,7 +1627,7 @@ end)
 -- Players TP page
 local pPlayers = CreatePage("players")
 local lPlayersTop = CreateList(pPlayers)
-local playersStatusRow = CreateRow(lPlayersTop, "Server players", "Tap TP to teleport to any player. Return spot is saved.", false, 40)
+local playersStatusRow = CreateRow(lPlayersTop, "Server players", "Long-range TP enabled. Return spot is saved.", false, 40)
 ActionRow(lPlayersTop, "Refresh players", "Update the list of players in this server.", function()
 	RefreshPlayersList()
 end, false)
@@ -1590,10 +1650,15 @@ local function BuildPlayerRow(targetPlr)
 	OnAccent(function(c) tpBtn.BackgroundColor3 = c end)
 	RegisterPopButton(tpBtn)
 	tpBtn.MouseButton1Click:Connect(function()
-		local ok = TeleportToPlayer(targetPlr)
-		playersStatusRow.Desc.Text = ok
-			and ("Teleported to " .. targetPlr.Name .. ".")
-			or ("Could not TP to " .. targetPlr.Name .. " (character not ready).")
+		playersStatusRow.Desc.Text = "Teleporting to " .. targetPlr.Name .. "..."
+		task.spawn(function()
+			local ok = TeleportToPlayer(targetPlr, function(msg)
+				playersStatusRow.Desc.Text = msg
+			end)
+			playersStatusRow.Desc.Text = ok
+				and ("Teleported to " .. targetPlr.Name .. ".")
+				or ("Could not TP to " .. targetPlr.Name .. " (character not ready).")
+		end)
 	end)
 end
 
@@ -1621,10 +1686,10 @@ RefreshPlayersList = function()
 end
 
 Track(Players.PlayerAdded:Connect(function()
-	if selectedPage == "players" then RefreshPlayersList() end
+	if not exited and selectedPage == "players" then RefreshPlayersList() end
 end))
 Track(Players.PlayerRemoving:Connect(function()
-	if selectedPage == "players" then task.delay(0.1, RefreshPlayersList) end
+	if not exited and selectedPage == "players" then task.delay(0.1, RefreshPlayersList) end
 end))
 
 local pWorld = CreatePage("world")
@@ -1685,6 +1750,8 @@ local function RestoreHub()
 	Main.Visible = true
 end
 local function ExitHub()
+	if exited then return end
+	exited = true
 	StopFly()
 	StopNoclip()
 	privateMode = false
@@ -1703,10 +1770,15 @@ local function ExitHub()
 	if warpConn then warpConn:Disconnect(); warpConn = nil end
 	if tunnelFolder then tunnelFolder:Destroy(); tunnelFolder = nil end
 	if poloWorld then poloWorld:Destroy(); poloWorld = nil end
-	for _, c in ipairs(allConns) do c:Disconnect() end
+	for _, c in ipairs(allConns) do pcall(function() c:Disconnect() end) end
 	table.clear(allConns)
-	Gui:Destroy()
+	if envStore.POLO_HUB_EXIT == ExitHub then
+		envStore.POLO_HUB_EXIT = nil
+	end
+	if Gui and Gui.Parent then Gui:Destroy() end
 end
+
+envStore.POLO_HUB_EXIT = ExitHub
 
 ActionRow(lSet, "Minimize hub", "Hide window to the floating bar.", MinimizeHub, false)
 ActionRow(lSet, "Exit hub", "Clean up everything and remove the UI.", ExitHub, false)
@@ -1790,7 +1862,7 @@ ApplyTheme = function()
 end
 
 Track(UIS.InputBegan:Connect(function(input, processed)
-	if processed then return end
+	if exited or processed then return end
 	if input.KeyCode == TOGGLE_KEY then
 		if Main.Visible then MinimizeHub() else RestoreHub() end
 	elseif input.KeyCode == Enum.KeyCode.LeftShift then
@@ -1800,6 +1872,7 @@ Track(UIS.InputBegan:Connect(function(input, processed)
 end))
 
 Track(UIS.InputEnded:Connect(function(input)
+	if exited then return end
 	if input.KeyCode == Enum.KeyCode.LeftShift then
 		sprintHeld = false
 		if statsManaged then ApplyStats() end
@@ -1817,4 +1890,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V5.1 LOADED!")
+print("BY POLO HUB V5.2 LOADED!")
