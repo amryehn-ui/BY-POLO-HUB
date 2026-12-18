@@ -1,6 +1,6 @@
 --[[
-	BY POLO HUB V3.8 (Single-File GitHub Build)
-	Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip | Hardened God Lock
+	BY POLO HUB V3.10 (Single-File GitHub Build)
+	Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip | Heal-on-Damage God Mode
 	Created by POLO
 ]]
 
@@ -37,12 +37,15 @@ local rainbowEnabled = true
 local warping = false
 
 local godEnabled = false
+local autoReviveEnabled = false
 local serverGodConfirmed = false
 local godModeSource = "OFF"
 local godConns = {}
 local savedMaxHealth = nil
+local lastReviveClick = 0
+local lastHealPing = 0
 
-local flyConn, noclipConn, rainbowConn, godRemoteConn
+local flyConn, noclipConn, rainbowConn, godRemoteConn, reviveLoopConn
 local attachment, velocity, orientation, humanoid, root
 local savedCollide = {}
 
@@ -174,7 +177,7 @@ local Sub = Instance.new("TextLabel")
 Sub.Size = UDim2.fromOffset(220, 16)
 Sub.Position = UDim2.fromOffset(65, 34)
 Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.8"
+Sub.Text = "PREMIUM HUB  •  VERSION 3.10"
 Sub.TextColor3 = Accent
 Sub.Font = Enum.Font.GothamBold
 Sub.TextSize = 10
@@ -269,8 +272,8 @@ SideTitle.TextXAlignment = Enum.TextXAlignment.Left
 SideTitle.Parent = Side
 
 local SideCard = Instance.new("Frame")
-SideCard.Size = UDim2.new(1, -20, 0, 114)
-SideCard.Position = UDim2.new(0, 10, 1, -124)
+SideCard.Size = UDim2.new(1, -20, 0, 118)
+SideCard.Position = UDim2.new(0, 10, 1, -128)
 SideCard.BackgroundColor3 = Soft
 SideCard.BorderSizePixel = 0
 SideCard.Parent = Side
@@ -289,10 +292,10 @@ SideCardTitle.TextXAlignment = Enum.TextXAlignment.Left
 SideCardTitle.Parent = SideCard
 
 local SideTelemetry = Instance.new("TextLabel")
-SideTelemetry.Size = UDim2.new(1, -24, 0, 70)
+SideTelemetry.Size = UDim2.new(1, -24, 0, 74)
 SideTelemetry.Position = UDim2.fromOffset(12, 34)
 SideTelemetry.BackgroundTransparency = 1
-SideTelemetry.Text = "Fly: OFF  •  Noclip: OFF\nGod: OFF\nRun: 16  •  Jump: 50"
+SideTelemetry.Text = "Fly: OFF  •  Noclip: OFF\nGod: OFF  •  Rev: OFF\nRun: 16  •  Jump: 50"
 SideTelemetry.TextColor3 = Color3.fromRGB(228, 224, 248)
 SideTelemetry.Font = Enum.Font.GothamMedium
 SideTelemetry.TextSize = 11
@@ -457,10 +460,11 @@ end
 
 local function UpdateTelemetry()
 	SideTelemetry.Text = string.format(
-		"Fly: %s  •  Noclip: %s\nGod: %s\nRun: %d  •  Jump: %d",
+		"Fly: %s  •  Noclip: %s\nGod: %s  •  Rev: %s\nRun: %d  •  Jump: %d",
 		flying and "ON" or "OFF",
 		noclipEnabled and "ON" or "OFF",
 		godEnabled and godModeSource or "OFF",
+		autoReviveEnabled and "ON" or "OFF",
 		GetActiveWalkSpeed(),
 		JumpPower
 	)
@@ -469,7 +473,7 @@ end
 -- PLAYER PAGE
 local PlayerHero = CreateCard(PlayerPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 64))
 Label(PlayerHero, "PLAYER CONTROL", UDim2.fromOffset(18, 9), UDim2.fromOffset(320, 24), Color3.new(1, 1, 1), 18)
-Label(PlayerHero, "Fast run, high jump, wall noclip & God Mode.", UDim2.fromOffset(18, 34), UDim2.fromOffset(480, 20), Color3.fromRGB(190, 186, 222), 12)
+Label(PlayerHero, "Fast run, high jump, noclip, Heal-on-Damage God & Revive.", UDim2.fromOffset(18, 34), UDim2.fromOffset(480, 20), Color3.fromRGB(190, 186, 222), 12)
 
 local SpeedCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 74), UDim2.new(0.5, -6, 0, 128))
 local JumpCard = CreateCard(PlayerPage, UDim2.new(0.5, 6, 0, 74), UDim2.new(0.5, -6, 0, 128))
@@ -486,11 +490,12 @@ local JumpMinus = Button(JumpCard, "- JUMP", UDim2.fromOffset(14, 74), UDim2.new
 local JumpPlus = Button(JumpCard, "+ JUMP", UDim2.new(0.33, 2, 0, 74), UDim2.new(0.33, -12, 0, 42), false)
 local MegaJumpBtn = Button(JumpCard, "120", UDim2.new(0.66, 4, 0, 74), UDim2.new(0.34, -18, 0, 42), false)
 
-local ActionsCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 212), UDim2.new(1, 0, 0, 172))
-local NoclipBtn = Button(ActionsCard, "NOCLIP (WALLS): OFF", UDim2.fromOffset(16, 14), UDim2.new(0.5, -22, 0, 42), false)
+local ActionsCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 212), UDim2.new(1, 0, 0, 176))
+local NoclipBtn = Button(ActionsCard, "NOCLIP: OFF", UDim2.fromOffset(16, 14), UDim2.new(0.5, -22, 0, 42), false)
 local GodBtn = Button(ActionsCard, "GOD MODE: OFF", UDim2.new(0.5, 6, 0, 14), UDim2.new(0.5, -22, 0, 42), false)
-local Reset = Button(ActionsCard, "RESET DEFAULTS", UDim2.fromOffset(16, 66), UDim2.new(1, -32, 0, 42), true)
-local GodStatusLabel = Label(ActionsCard, "GOD: OFF", UDim2.fromOffset(16, 120), UDim2.new(1, -32, 0, 32), Color3.fromRGB(175, 170, 210), 11)
+local AutoReviveBtn = Button(ActionsCard, "AUTO-REVIVE: OFF", UDim2.fromOffset(16, 64), UDim2.new(0.5, -22, 0, 40), false)
+local Reset = Button(ActionsCard, "RESET DEFAULTS", UDim2.new(0.5, 6, 0, 64), UDim2.new(0.5, -22, 0, 40), true)
+local GodStatusLabel = Label(ActionsCard, "GOD: OFF  •  HEALS ON DAMAGE", UDim2.fromOffset(16, 118), UDim2.new(1, -32, 0, 44), Color3.fromRGB(175, 170, 210), 11)
 
 local function RefreshSpeedUI()
 	SpeedText.Text = "WALK SPEED: " .. WalkSpeed
@@ -525,14 +530,14 @@ local function StopNoclip()
 		end
 	end
 	table.clear(savedCollide)
-	NoclipBtn.Text = "NOCLIP (WALLS): OFF"
+	NoclipBtn.Text = "NOCLIP: OFF"
 	UpdateTelemetry()
 end
 
 local function StartNoclip()
 	StopNoclip()
 	noclipEnabled = true
-	NoclipBtn.Text = "NOCLIP (WALLS): ON"
+	NoclipBtn.Text = "NOCLIP: ON"
 	UpdateTelemetry()
 	noclipConn = RunService.Stepped:Connect(function()
 		if not noclipEnabled then return end
@@ -547,7 +552,7 @@ local function StartNoclip()
 	end)
 end
 
--- HARDENED GOD LOCK (Server Remote if present + Client Best-Effort fallback)
+-- GOD MODE: AUTO-HEAL ON DAMAGE (Server Remote if present + Client Best-Effort fallback)
 local function clearGodConns()
 	for _, c in ipairs(godConns) do
 		if c and c.Connected then c:Disconnect() end
@@ -555,24 +560,39 @@ local function clearGodConns()
 	table.clear(godConns)
 end
 
-local function lockClientHp(hum)
+local function getGodRemote()
+	local remotes = ReplicatedStorage:FindFirstChild("PoloRemotes")
+	return remotes and remotes:FindFirstChild("ToggleGodMode")
+end
+
+local function healClientHumanoid(hum, forceServerPing)
 	if not godEnabled or serverGodConfirmed or not hum or not hum.Parent then return end
 	pcall(function()
 		if hum.MaxHealth ~= math.huge then hum.MaxHealth = math.huge end
-		if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
+		if hum.Health < hum.MaxHealth then
+			hum.Health = hum.MaxHealth
+			if forceServerPing and os.clock() - lastHealPing > 0.6 then
+				lastHealPing = os.clock()
+				local remote = getGodRemote()
+				if remote then remote:FireServer(true) end
+			end
+		end
 	end)
 end
 
 local function protectClientHumanoid(hum)
 	if not hum or not hum.Parent then return end
 	if savedMaxHealth == nil then savedMaxHealth = hum.MaxHealth end
-	lockClientHp(hum)
+	healClientHumanoid(hum, false)
 
-	table.insert(godConns, hum:GetPropertyChangedSignal("Health"):Connect(function()
-		lockClientHp(hum)
+	table.insert(godConns, hum.HealthChanged:Connect(function(hp)
+		if not godEnabled or serverGodConfirmed then return end
+		if hp < hum.MaxHealth then
+			healClientHumanoid(hum, true)
+		end
 	end))
 	table.insert(godConns, hum:GetPropertyChangedSignal("MaxHealth"):Connect(function()
-		lockClientHp(hum)
+		healClientHumanoid(hum, false)
 	end))
 	table.insert(godConns, hum.StateChanged:Connect(function(_, newState)
 		if not godEnabled or serverGodConfirmed then return end
@@ -582,7 +602,7 @@ local function protectClientHumanoid(hum)
 				task.defer(function()
 					if godEnabled and not serverGodConfirmed and hum.Parent then
 						hum:ChangeState(Enum.HumanoidStateType.Running)
-						lockClientHp(hum)
+						healClientHumanoid(hum, true)
 					end
 				end)
 			end)
@@ -597,14 +617,14 @@ local function setClientGodLock(state)
 		if hum then protectClientHumanoid(hum) end
 		table.insert(godConns, Player.CharacterAdded:Connect(function(newChar)
 			local h = newChar:WaitForChild("Humanoid", 5)
-			if godEnabled and not serverGodConfirmed and h then
-				protectClientHumanoid(h)
-			end
+			if godEnabled and not serverGodConfirmed and h then protectClientHumanoid(h) end
 		end))
 		table.insert(godConns, RunService.Heartbeat:Connect(function()
 			if not godEnabled or serverGodConfirmed then return end
 			local _, h = GetCharacterParts()
-			lockClientHp(h)
+			if h and h.Health < h.MaxHealth then
+				healClientHumanoid(h, false)
+			end
 		end))
 	elseif hum then
 		pcall(function()
@@ -615,21 +635,53 @@ local function setClientGodLock(state)
 	end
 end
 
-local function getGodRemote()
-	local remotes = ReplicatedStorage:FindFirstChild("PoloRemotes")
-	return remotes and remotes:FindFirstChild("ToggleGodMode")
+local function tryClickReviveButton()
+	if os.clock() - lastReviveClick < 2.5 then return end
+	for _, gui in ipairs(PlayerGui:GetChildren()) do
+		if gui ~= Gui and gui:IsA("ScreenGui") and gui.Enabled then
+			for _, desc in ipairs(gui:GetDescendants()) do
+				if desc:IsA("TextButton") and desc.Visible and desc.Active then
+					local txt = string.upper(desc.Text or "")
+					if string.find(txt, "REVIVE", 1, true) then
+						lastReviveClick = os.clock()
+						pcall(function()
+							if typeof(firesignal) == "function" then
+								firesignal(desc.MouseButton1Click)
+							end
+						end)
+						return
+					end
+				end
+			end
+		end
+	end
+end
+
+local function setAutoRevive(state)
+	autoReviveEnabled = state
+	AutoReviveBtn.Text = state and "AUTO-REVIVE: ON" or "AUTO-REVIVE: OFF"
+	if reviveLoopConn then reviveLoopConn:Disconnect(); reviveLoopConn = nil end
+	if state then
+		reviveLoopConn = RunService.Heartbeat:Connect(function()
+			local _, hum = GetCharacterParts()
+			if hum and hum.Health <= 0 then
+				tryClickReviveButton()
+			end
+		end)
+	end
+	UpdateTelemetry()
 end
 
 local function syncGodUI()
 	if not godEnabled then
 		GodBtn.Text = "GOD MODE: OFF"
-		GodStatusLabel.Text = "GOD: OFF"
+		GodStatusLabel.Text = "GOD: OFF  •  HEALS ON DAMAGE"
 	elseif serverGodConfirmed then
 		GodBtn.Text = "GOD MODE: SERVER ON"
-		GodStatusLabel.Text = "GOD: SERVER AUTHORITATIVE"
+		GodStatusLabel.Text = "GOD: SERVER AUTO-HEAL ACTIVE"
 	else
 		GodBtn.Text = "GOD MODE: CLIENT ON"
-		GodStatusLabel.Text = "GOD: CLIENT LOCK (SERVER WIPE MAY STILL KILL)"
+		GodStatusLabel.Text = "GOD: AUTO-HEAL ON DAMAGE (SERVER WIPE MAY STILL END ROUND)"
 	end
 	UpdateTelemetry()
 end
@@ -671,9 +723,10 @@ end)
 
 NoclipBtn.MouseButton1Click:Connect(function() if noclipEnabled then StopNoclip() else StartNoclip() end end)
 GodBtn.MouseButton1Click:Connect(function() setGodMode(not godEnabled) end)
+AutoReviveBtn.MouseButton1Click:Connect(function() setAutoRevive(not autoReviveEnabled) end)
 Reset.MouseButton1Click:Connect(function()
 	WalkSpeed = 16; JumpPower = 50; sprintEnabled = false
-	StopNoclip(); setGodMode(false); RefreshSpeedUI(); RefreshJumpUI()
+	StopNoclip(); setGodMode(false); setAutoRevive(false); RefreshSpeedUI(); RefreshJumpUI()
 end)
 
 -- FLIGHT PAGE
@@ -995,7 +1048,7 @@ local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(
 Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
 local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.8", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
+Label(SettingsCard, "BY POLO  •  V3.10", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
 
 -- MINIMIZE / RESTORE / DRAG
 local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
@@ -1007,7 +1060,7 @@ CloseTop.MouseButton1Click:Connect(MinimizeHub)
 Mini.MouseButton1Click:Connect(RestoreHub)
 
 Exit.MouseButton1Click:Connect(function()
-	StopFly(); StopNoclip(); clearGodConns()
+	StopFly(); StopNoclip(); clearGodConns(); setAutoRevive(false)
 	if rainbowConn then rainbowConn:Disconnect() end
 	if godRemoteConn then godRemoteConn:Disconnect() end
 	if poloWorldFolder then poloWorldFolder:Destroy() end
@@ -1046,4 +1099,4 @@ Main.Size = UDim2.fromOffset(0, 0)
 TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
 
 RefreshSpeedUI(); RefreshJumpUI(); syncGodUI(); Switch("PLAYER")
-print("BY POLO HUB V3.8 LOADED!")
+print("BY POLO HUB V3.10 LOADED!")
