@@ -1,6 +1,6 @@
 --[[
-    BY POLO HUB V3.5
-    Moving Rainbow | BY POLO World Teleport | Flight | Fast Run | High Jump | Noclip
+    BY POLO HUB V3.6
+    Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip
     Created by POLO
 ]]
 
@@ -17,7 +17,8 @@ for _, name in ipairs({ "BY_POLO_HUB", "BY_POLO_FLIGHT_HUB" }) do
 	if old then old:Destroy() end
 end
 
-local BADGE_IMAGE_ID = "" -- אופציונלי: שים כאן Asset ID של תמונה
+-- שים כאן Asset ID של תמונת רובין אחרי העלאה ל-Roblox (למשל "1234567890")
+local BADGE_IMAGE_ID = ""
 
 -- STATE
 local flying = false
@@ -32,6 +33,7 @@ local sprintHeld = false
 local JumpPower = 50
 local noclipEnabled = false
 local rainbowEnabled = true
+local warping = false
 
 local flyConn, noclipConn, rainbowConn
 local attachment, velocity, orientation, humanoid, root
@@ -96,7 +98,6 @@ Main.Parent = Gui
 Corner(Main, 16)
 local MainStroke = Stroke(Main, Accent, 1.6, 0.2)
 local MainRainbow = Instance.new("UIGradient")
-MainRainbow.Rotation = 0
 MainRainbow.Enabled = false
 MainRainbow.Parent = MainStroke
 
@@ -144,7 +145,7 @@ Corner(BadgeImg, 10)
 local BadgeIcon = Instance.new("TextLabel")
 BadgeIcon.Size = UDim2.fromScale(1, 1)
 BadgeIcon.BackgroundTransparency = 1
-BadgeIcon.Text = "✦"
+BadgeIcon.Text = "P"
 BadgeIcon.TextColor3 = Accent
 BadgeIcon.Font = Enum.Font.GothamBlack
 BadgeIcon.TextSize = 18
@@ -166,7 +167,7 @@ local Sub = Instance.new("TextLabel")
 Sub.Size = UDim2.fromOffset(220, 16)
 Sub.Position = UDim2.fromOffset(65, 34)
 Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.5"
+Sub.Text = "PREMIUM HUB  •  VERSION 3.6"
 Sub.TextColor3 = Accent
 Sub.Font = Enum.Font.GothamBold
 Sub.TextSize = 10
@@ -623,14 +624,14 @@ FlyButton.MouseButton1Click:Connect(function() if flying then StopFly() else Sta
 FlyMinus.MouseButton1Click:Connect(function() flySpeed = math.max(10, flySpeed - 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
 FlyPlus.MouseButton1Click:Connect(function() flySpeed = math.min(250, flySpeed + 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
 
--- WORLD PAGE (BY POLO WORLD)
+-- WORLD PAGE (WARP TUNNEL + BY POLO WORLD)
 local WorldHero = CreateCard(WorldPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 82))
 Label(WorldHero, "BY POLO WORLD", UDim2.fromOffset(18, 12), UDim2.fromOffset(360, 28), Color3.new(1, 1, 1), 19)
-Label(WorldHero, "Teleport to a custom neon sky arena & return anytime.", UDim2.fromOffset(18, 44), UDim2.fromOffset(480, 22), Color3.fromRGB(195, 190, 228), 12)
+Label(WorldHero, "Warp through a neon tunnel into BY POLO's sky arena.", UDim2.fromOffset(18, 44), UDim2.fromOffset(480, 22), Color3.fromRGB(195, 190, 228), 12)
 
 local WorldCard = CreateCard(WorldPage, UDim2.fromOffset(0, 96), UDim2.new(1, 0, 0, 184))
 local WorldStatus = Label(WorldCard, "LOCATION: MAIN MAP", UDim2.fromOffset(18, 18), UDim2.fromOffset(420, 24), Accent, 14)
-local TpWorldBtn = Button(WorldCard, "✦ TELEPORT TO BY POLO WORLD", UDim2.fromOffset(18, 56), UDim2.new(1, -36, 0, 50), true)
+local TpWorldBtn = Button(WorldCard, "✦ WARP TUNNEL TO BY POLO WORLD", UDim2.fromOffset(18, 56), UDim2.new(1, -36, 0, 50), true)
 local ReturnBtn = Button(WorldCard, "RETURN TO PREVIOUS SPOT", UDim2.fromOffset(18, 118), UDim2.new(1, -36, 0, 46), false)
 
 local function BuildPoloWorld()
@@ -672,22 +673,82 @@ local function BuildPoloWorld()
 	return folder
 end
 
+local function PlayWarpTunnel(targetCFrame, onComplete)
+	if warping then return end
+	local _, hum, hrp = GetCharacterParts()
+	if not hum or not hrp then return end
+
+	warping = true
+	local cam = workspace.CurrentCamera
+	local origFov = cam.FieldOfView
+	local startPos = hrp.Position
+	local forward = hrp.CFrame.LookVector
+	if forward.Magnitude < 0.1 then forward = Vector3.new(0, 0, -1) end
+
+	local tunnel = Instance.new("Folder")
+	tunnel.Name = "BY_POLO_WARP_TUNNEL"
+	tunnel.Parent = workspace
+
+	local rings = {}
+	for i = 1, 10 do
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(6, 22, 22)
+		p.Anchored = true
+		p.CanCollide = false
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromHSV((i - 1) / 10, 0.85, 1)
+		p.Transparency = 0.25
+		local dist = 16 + (i * 14)
+		p.CFrame = CFrame.lookAt(startPos + forward * dist, startPos + forward * (dist + 10)) * CFrame.Angles(0, 0, math.rad(90))
+		p.Parent = tunnel
+		table.insert(rings, { part = p, dist = dist })
+	end
+
+	local wasAnchored = hrp.Anchored
+	hrp.Anchored = true
+	TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = 105 }):Play()
+
+	local elapsed = 0
+	local warpConn
+	warpConn = RunService.RenderStepped:Connect(function(dt)
+		elapsed += dt
+		local t = math.clamp(elapsed / 1.15, 0, 1)
+		for idx, item in ipairs(rings) do
+			local pull = item.dist - (t * 150)
+			local pos = startPos + forward * math.max(4, pull)
+			item.part.CFrame = CFrame.lookAt(pos, pos + forward) * CFrame.Angles(0, 0, math.rad(90) + elapsed * 3 + idx * 0.25)
+		end
+		if t >= 1 then
+			warpConn:Disconnect()
+			hrp.CFrame = targetCFrame
+			hrp.Anchored = wasAnchored
+			TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = origFov }):Play()
+			tunnel:Destroy()
+			warping = false
+			if onComplete then onComplete() end
+		end
+	end)
+end
+
 TpWorldBtn.MouseButton1Click:Connect(function()
 	local _, _, hrp = GetCharacterParts()
-	if not hrp then return end
-	if not savedReturnCFrame then
-		savedReturnCFrame = hrp.CFrame
-	end
+	if not hrp or warping then return end
+	if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
 	BuildPoloWorld()
-	hrp.CFrame = poloSpawnCFrame + Vector3.new(0, 3, 0)
-	WorldStatus.Text = "LOCATION: BY POLO WORLD"
+	WorldStatus.Text = "LOCATION: WARPING..."
+	PlayWarpTunnel(poloSpawnCFrame + Vector3.new(0, 3, 0), function()
+		WorldStatus.Text = "LOCATION: BY POLO WORLD"
+	end)
 end)
 
 ReturnBtn.MouseButton1Click:Connect(function()
 	local _, _, hrp = GetCharacterParts()
-	if not hrp or not savedReturnCFrame then return end
-	hrp.CFrame = savedReturnCFrame
-	WorldStatus.Text = "LOCATION: MAIN MAP"
+	if not hrp or not savedReturnCFrame or warping then return end
+	WorldStatus.Text = "LOCATION: WARPING..."
+	PlayWarpTunnel(savedReturnCFrame, function()
+		WorldStatus.Text = "LOCATION: MAIN MAP"
+	end)
 end)
 
 -- KEYBOARD
@@ -798,7 +859,7 @@ local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(
 Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
 local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.5", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
+Label(SettingsCard, "BY POLO  •  V3.6", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
 
 -- MINIMIZE / RESTORE / DRAG
 local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
@@ -813,6 +874,8 @@ Exit.MouseButton1Click:Connect(function()
 	StopFly(); StopNoclip()
 	if rainbowConn then rainbowConn:Disconnect() end
 	if poloWorldFolder then poloWorldFolder:Destroy() end
+	local tunnel = workspace:FindFirstChild("BY_POLO_WARP_TUNNEL")
+	if tunnel then tunnel:Destroy() end
 	Gui:Destroy()
 end)
 
@@ -846,4 +909,4 @@ Main.Size = UDim2.fromOffset(0, 0)
 TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
 
 RefreshSpeedUI(); RefreshJumpUI(); Switch("PLAYER")
-print("BY POLO HUB V3.5 LOADED!")
+print("BY POLO HUB V3.6 LOADED!")
