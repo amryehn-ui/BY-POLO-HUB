@@ -716,7 +716,7 @@ local Gui = New("ScreenGui", {
 	IgnoreGuiInset = true,
 }, PlayerGui)
 
-local PAD = 4
+local PAD = 3
 local Main = New("Frame", {
 	Name = "Main",
 	Size = UDim2.fromOffset(790, 476),
@@ -727,7 +727,7 @@ local Main = New("Frame", {
 	BorderSizePixel = 0,
 	ClipsDescendants = false,
 }, Gui)
-Corner(Main, 22)
+Corner(Main, 20)
 
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 local uiScale = New("UIScale", {
@@ -756,8 +756,8 @@ local Inner = New("Frame", {
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
 }, Main)
-Corner(Inner, 19)
-Stroke(Inner, LINE, 1, 0.86)
+Corner(Inner, 17)
+Stroke(Inner, LINE, 1, 0.88)
 
 -- Floating / Minimized iOS Glass BY POLO Button
 local Mini = New("TextButton", {
@@ -862,7 +862,7 @@ local function TitleBtn(text, offsetX)
 		BackgroundColor3 = ROW, BackgroundTransparency = 0.62, AutoButtonColor = false,
 		Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 15,
 	}, TitleBar)
-	Corner(b, 10)
+	Corner(b, 9)
 	Stroke(b, LINE, 1, 0.92)
 	b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
 	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.62 }):Play() end)
@@ -1184,6 +1184,10 @@ ui.noclip = ToggleRow(lMove, "Noclip", "Walk through walls and objects.", functi
 end)
 
 local lReset = CreateList(pMove)
+lReset.BackgroundTransparency = 1
+for _, child in ipairs(lReset:GetChildren()) do
+	if child:IsA("UIStroke") then child:Destroy() end
+end
 local function ResetDefaults()
 	WalkSpeed, JumpPower, flySpeed = DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY
 	sprintOn = false
