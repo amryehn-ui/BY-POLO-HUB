@@ -19,10 +19,25 @@ local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
 
-for _, name in ipairs({ "BY_POLO_HUB", "BYPOLO_MINI_GUI" }) do
-	local old = PlayerGui:FindFirstChild(name)
-	if old then old:Destroy() end
+-- cleanup of older copies & legacy revive/diag GUIs
+for _, gui in ipairs(PlayerGui:GetChildren()) do
+	if gui:IsA("ScreenGui") then
+		if gui.Name == "BY_POLO_HUB" or gui.Name == "BY_POLO_FLIGHT_HUB" or gui.Name == "BY_POLO_GOD_UI" or gui.Name == "BYPOLO_MINI_GUI" then
+			gui:Destroy()
+		else
+			for _, desc in ipairs(gui:GetDescendants()) do
+				if desc:IsA("TextButton") then
+					local txt = string.upper(desc.Text or "")
+					if string.find(txt, "AUTO-REVIVE", 1, true) or string.find(txt, "F9 DIAG", 1, true) then
+						gui:Destroy()
+						break
+					end
+				end
+			end
+		end
+	end
 end
+
 for _, n in ipairs({ "BY_POLO_WORLD", "BY_POLO_WARP_TUNNEL" }) do
 	local o = workspace:FindFirstChild(n)
 	if o then o:Destroy() end
@@ -492,25 +507,39 @@ local function ReturnBack()
 end
 
 ---------------------------------------------------------------------
--- GUI SHELL
+-- GUI SHELL (FIXED RAINBOW BORDER & CORNERS)
 ---------------------------------------------------------------------
 local Gui = New("ScreenGui", {
 	Name = "BY_POLO_HUB", ResetOnSpawn = false,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	IgnoreGuiInset = true,
 }, PlayerGui)
 
 local PAD = 4
 local Main = New("Frame", {
-	Name = "Main", Size = UDim2.fromOffset(780, 470),
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	BackgroundColor3 = BG, BorderSizePixel = 0, ClipsDescendants = true,
+	Name = "Main",
+	Size = UDim2.fromOffset(780, 470),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = BG,
+	BorderSizePixel = 0,
+	ClipsDescendants = false,
 }, Gui)
 Corner(Main, 16)
 
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-New("UIScale", { Scale = math.clamp(math.min(vp.X / 840, vp.Y / 520), 0.5, 1) }, Main)
+local uiScale = New("UIScale", {
+	Scale = math.clamp(math.min((vp.X - 48) / 780, (vp.Y - 48) / 470), 0.5, 1),
+}, Main)
 
-local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.4, 0)
+if workspace.CurrentCamera then
+	Track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		local cur = workspace.CurrentCamera.ViewportSize
+		uiScale.Scale = math.clamp(math.min((cur.X - 48) / 780, (cur.Y - 48) / 470), 0.5, 1)
+	end))
+end
+
+local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.8, 0)
 local MainGradient = AddRainbowGrad(MainStroke, true)
 
 local Inner = New("Frame", {
@@ -984,6 +1013,7 @@ ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around
 	rainbowOn = v
 	MainGradient.Enabled = v
 	MiniStroke.Enabled = v
+	MainStroke.Transparency = v and 0 or 1
 	if not v then MainStroke.Color = Color3.fromRGB(48, 48, 54) end
 	ui.rainbow.Set(v)
 end)
@@ -1046,4 +1076,4 @@ end))
 ui.rainbow.Set(true)
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V4.2 LOADED!")
+print("BY POLO HUB V4.0 LOADED!")
