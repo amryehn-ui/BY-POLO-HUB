@@ -1,6 +1,6 @@
 --[[
-    BY POLO HUB V3.3
-    Clean Dark UI | Flight | Fast Run | High Jump | Noclip | Draggable | Minimize | Themes
+    BY POLO HUB V3.4
+    Clean Dark UI | Image Badge | Flight | Fast Run | High Jump | Noclip
     Created by POLO
 ]]
 
@@ -12,8 +12,14 @@ local TweenService = game:GetService("TweenService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local old = PlayerGui:FindFirstChild("BY_POLO_HUB")
-if old then old:Destroy() end
+-- Clean any previous versions
+for _, name in ipairs({ "BY_POLO_HUB", "BY_POLO_FLIGHT_HUB" }) do
+	local old = PlayerGui:FindFirstChild(name)
+	if old then old:Destroy() end
+end
+
+-- CONFIG (Put your uploaded Decal/Image ID here, e.g. "1234567890")
+local BADGE_IMAGE_ID = ""
 
 -- STATE
 local flying = false
@@ -116,13 +122,23 @@ TopLine.BorderSizePixel = 0
 TopLine.Parent = Top
 
 local Badge = Instance.new("Frame")
-Badge.Size = UDim2.fromOffset(36, 36)
-Badge.Position = UDim2.fromOffset(16, 12)
+Badge.Size = UDim2.fromOffset(38, 38)
+Badge.Position = UDim2.fromOffset(16, 11)
 Badge.BackgroundColor3 = Soft
 Badge.BorderSizePixel = 0
+Badge.ClipsDescendants = true
 Badge.Parent = Top
 Corner(Badge, 10)
-local BadgeStroke = Stroke(Badge, Accent, 1.2, 0.2)
+local BadgeStroke = Stroke(Badge, Accent, 1.3, 0.2)
+
+local BadgeImg = Instance.new("ImageLabel")
+BadgeImg.Size = UDim2.fromScale(1, 1)
+BadgeImg.BackgroundTransparency = 1
+BadgeImg.ScaleType = Enum.ScaleType.Crop
+BadgeImg.Visible = (BADGE_IMAGE_ID ~= "")
+BadgeImg.Image = (BADGE_IMAGE_ID ~= "") and ("rbxassetid://" .. BADGE_IMAGE_ID) or ""
+BadgeImg.Parent = Badge
+Corner(BadgeImg, 10)
 
 local BadgeIcon = Instance.new("TextLabel")
 BadgeIcon.Size = UDim2.fromScale(1, 1)
@@ -131,11 +147,12 @@ BadgeIcon.Text = "✦"
 BadgeIcon.TextColor3 = Accent
 BadgeIcon.Font = Enum.Font.GothamBlack
 BadgeIcon.TextSize = 18
+BadgeIcon.Visible = (BADGE_IMAGE_ID == "")
 BadgeIcon.Parent = Badge
 
 local Title = Instance.new("TextLabel")
 Title.Size = UDim2.fromOffset(180, 24)
-Title.Position = UDim2.fromOffset(62, 9)
+Title.Position = UDim2.fromOffset(64, 9)
 Title.BackgroundTransparency = 1
 Title.Text = "BY POLO"
 Title.TextColor3 = Color3.new(1, 1, 1)
@@ -146,9 +163,9 @@ Title.Parent = Top
 
 local Sub = Instance.new("TextLabel")
 Sub.Size = UDim2.fromOffset(220, 16)
-Sub.Position = UDim2.fromOffset(63, 34)
+Sub.Position = UDim2.fromOffset(65, 34)
 Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.3"
+Sub.Text = "PREMIUM HUB  •  VERSION 3.4"
 Sub.TextColor3 = Accent
 Sub.Font = Enum.Font.GothamBold
 Sub.TextSize = 10
@@ -205,8 +222,8 @@ local CloseTop = MakeTopBtn("✕", -48, Color3.fromRGB(48, 25, 42), Color3.fromR
 -- MINIMIZED BUTTON
 local Mini = Instance.new("TextButton")
 Mini.Name = "BYPOLO_MINI"
-Mini.Size = UDim2.fromOffset(146, 40)
-Mini.Position = UDim2.new(0.5, -73, 0, 14)
+Mini.Size = UDim2.fromOffset(152, 42)
+Mini.Position = UDim2.new(0.5, -76, 0, 14)
 Mini.BackgroundColor3 = Color3.fromRGB(22, 20, 34)
 Mini.Text = "✦ BY POLO"
 Mini.TextColor3 = Color3.new(1, 1, 1)
@@ -701,7 +718,7 @@ local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(
 Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
 local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
 local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.3", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
+Label(SettingsCard, "BY POLO  •  V3.4", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
 
 -- MINIMIZE / RESTORE / DRAG
 local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
@@ -744,4 +761,4 @@ Main.Size = UDim2.fromOffset(0, 0)
 TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
 
 RefreshSpeedUI(); RefreshJumpUI(); Switch("PLAYER")
-print("BY POLO HUB V3.3 LOADED!")
+print("BY POLO HUB V3.4 LOADED!")
