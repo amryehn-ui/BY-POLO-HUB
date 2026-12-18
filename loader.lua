@@ -20,8 +20,10 @@ local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
 
 -- cleanup of an older copy
-local old = PlayerGui:FindFirstChild("BY_POLO_HUB")
-if old then old:Destroy() end
+for _, name in ipairs({ "BY_POLO_HUB", "BYPOLO_MINI_GUI" }) do
+	local old = PlayerGui:FindFirstChild(name)
+	if old then old:Destroy() end
+end
 for _, n in ipairs({ "BY_POLO_WORLD", "BY_POLO_WARP_TUNNEL" }) do
 	local o = workspace:FindFirstChild(n)
 	if o then o:Destroy() end
@@ -51,7 +53,7 @@ local savedReturnCFrame
 local poloSpawn = CFrame.new(0, 5000, 0)
 
 local allConns = {}
-local ui = {} -- toggle / stepper handles, filled when the UI is built
+local ui = {}
 
 local function Track(c)
 	table.insert(allConns, c)
@@ -59,7 +61,7 @@ local function Track(c)
 end
 
 ---------------------------------------------------------------------
--- THEME
+-- THEME & RAINBOW
 ---------------------------------------------------------------------
 local BG = Color3.fromRGB(22, 22, 24)
 local TITLEBG = Color3.fromRGB(16, 16, 18)
@@ -81,6 +83,17 @@ local Accents = {
 }
 local Accent = Accents[1]
 local accentUpdaters = {}
+
+local RainbowSeq = ColorSequence.new({
+	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 60, 140)),
+	ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 45)),
+	ColorSequenceKeypoint.new(0.40, Color3.fromRGB(60, 255, 175)),
+	ColorSequenceKeypoint.new(0.60, Color3.fromRGB(0, 195, 255)),
+	ColorSequenceKeypoint.new(0.80, Color3.fromRGB(165, 80, 255)),
+	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 60, 140)),
+})
+local rainbowGradients = {}
+local rainbowOn = true
 
 local function OnAccent(fn)
 	table.insert(accentUpdaters, fn)
@@ -113,6 +126,15 @@ local function Stroke(parent, color, thickness, transparency)
 		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, parent)
+end
+
+local function AddRainbowGrad(parent, enabled)
+	local g = New("UIGradient", {
+		Color = RainbowSeq,
+		Enabled = (enabled ~= false),
+	}, parent)
+	table.insert(rainbowGradients, g)
+	return g
 end
 
 local function Parts()
@@ -250,7 +272,6 @@ local function StartFly()
 			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
 		end
 
-		-- touch / gamepad: use the humanoid move direction, tilted by camera pitch
 		if dir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0.1 and flat.Magnitude > 0.01 then
 			local md = hum.MoveDirection
 			dir = md + Vector3.yAxis * (look.Y * md:Dot(flat.Unit))
@@ -267,7 +288,7 @@ local function StartFly()
 end
 
 ---------------------------------------------------------------------
--- GOD MODE (client heal; uses PoloRemotes.ToggleGodMode if your game has it)
+-- GOD MODE
 ---------------------------------------------------------------------
 local function ClearGodConns()
 	for _, c in ipairs(godConns) do c:Disconnect() end
@@ -489,21 +510,59 @@ Corner(Main, 14)
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 New("UIScale", { Scale = math.clamp(math.min(vp.X / 840, vp.Y / 520), 0.5, 1) }, Main)
 
-local MainStroke = Stroke(Main, Color3.fromRGB(48, 48, 54), 1.5, 0)
-local RainbowSeq = ColorSequence.new({
-	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 70, 130)),
-	ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 50)),
-	ColorSequenceKeypoint.new(0.40, Color3.fromRGB(70, 255, 165)),
-	ColorSequenceKeypoint.new(0.60, Color3.fromRGB(0, 195, 255)),
-	ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 85, 255)),
-	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 70, 130)),
-})
-local MainGradient = New("UIGradient", { Color = RainbowSeq }, MainStroke)
-local rainbowOn = true
+local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.8, 0)
+local MainGradient = AddRainbowGrad(MainStroke, true)
+
+-- Floating / Minimized BY POLO Rainbow Button
+local Mini = New("TextButton", {
+	Name = "BYPOLO_MINI",
+	Size = UDim2.fromOffset(146, 44),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 14),
+	BackgroundColor3 = Color3.fromRGB(16, 16, 20),
+	AutoButtonColor = false,
+	Text = "✦ BY POLO",
+	TextColor3 = Color3.new(1, 1, 1),
+	Font = Enum.Font.GothamBlack,
+	TextSize = 14,
+	Visible = false,
+	ZIndex = 30,
+}, Gui)
+Corner(Mini, 14)
+local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.6, 0)
+AddRainbowGrad(MiniStroke, true)
+AddRainbowGrad(Mini, true)
+
+-- Drag Mini button
+do
+	local dragging, dragStart, startPos = false
+	Mini.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true; dragStart = input.Position; startPos = Mini.Position
+		end
+	end)
+	Track(UIS.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = input.Position - dragStart
+			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end))
+	Track(UIS.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end))
+end
 
 Track(RunService.RenderStepped:Connect(function(dt)
-	if rainbowOn and Main.Visible then
-		MainGradient.Rotation = (MainGradient.Rotation + dt * 110) % 360
+	local rot = (os.clock() * 135) % 360
+	for i = #rainbowGradients, 1, -1 do
+		local g = rainbowGradients[i]
+		if g and g.Parent then
+			if g.Enabled then g.Rotation = rot end
+		else
+			table.remove(rainbowGradients, i)
+		end
 	end
 end))
 
@@ -525,13 +584,17 @@ New("TextLabel", {
 	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P",
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
 }, Logo)
+local LogoStroke = Stroke(Logo, Color3.new(1, 1, 1), 1.8, 0)
+AddRainbowGrad(LogoStroke, true)
 OnAccent(function(c) Logo.BackgroundColor3 = c end)
 
-New("TextLabel", {
+local TitleLabel = New("TextLabel", {
 	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(58, 8), BackgroundTransparency = 1,
-	Text = "BY POLO Hub", TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 16,
+	Text = "BY POLO Hub", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBlack, TextSize = 16,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, TitleBar)
+AddRainbowGrad(TitleLabel, true)
+
 New("TextLabel", {
 	Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(58, 29), BackgroundTransparency = 1,
 	Text = "Version " .. VERSION, TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 12,
@@ -824,7 +887,6 @@ end)
 ---------------------------------------------------------------------
 -- PAGES
 ---------------------------------------------------------------------
--- Movement
 local pMove = CreatePage("move")
 local lMove = CreateList(pMove)
 ui.ws = StepperRow(lMove, "Walk speed", "Base speed while walking.",
@@ -865,7 +927,6 @@ local function ResetDefaults()
 end
 ActionRow(lReset, "Reset defaults", "Speed 16, jump 50, everything off.", ResetDefaults, true)
 
--- Flight
 local pFly = CreatePage("fly")
 local lFly = CreateList(pFly)
 ui.fly = ToggleRow(lFly, "Flight", "WASD to move, Space up, Ctrl down, Shift to boost.", function(v)
@@ -875,20 +936,17 @@ ui.fs = StepperRow(lFly, "Fly speed", "Speed while flying.",
 	function() return tostring(flySpeed) end,
 	function(d) flySpeed = math.clamp(flySpeed + d * 10, 10, 250) end)
 
--- Survival
 local pSafe = CreatePage("safe")
 local lSafe = CreateList(pSafe)
 ui.god = ToggleRow(lSafe, "God mode", "Heals you whenever you take damage. Client-side only.", function(v)
 	SetGod(v)
 end)
 
--- Travel
 local pWorld = CreatePage("world")
 local lWorld = CreateList(pWorld)
 ActionRow(lWorld, "Warp to BY POLO World", "Tunnel into the sky arena. Your spot is saved.", WarpToPolo, true)
 ActionRow(lWorld, "Return to previous spot", "Warp back to where you left.", ReturnBack, false)
 
--- Appearance
 local pLook = CreatePage("look")
 local lLook = CreateList(pLook)
 local accRow = CreateRow(lLook, "Accent color", "Changes buttons, switches and the logo.", false, 240)
@@ -915,20 +973,20 @@ end
 ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
 	rainbowOn = v
 	MainGradient.Enabled = v
+	MiniStroke.Enabled = v
 	if not v then MainStroke.Color = Color3.fromRGB(48, 48, 54) end
 	ui.rainbow.Set(v)
 end)
 
--- Settings
 local pSet = CreatePage("set")
 local lSet = CreateList(pSet)
-local Mini
+
 local function MinimizeHub()
 	Main.Visible = false
-	if Mini then Mini.Visible = true end
+	Mini.Visible = true
 end
 local function RestoreHub()
-	if Mini then Mini.Visible = false end
+	Mini.Visible = false
 	Main.Visible = true
 end
 local function ExitHub()
@@ -941,83 +999,41 @@ local function ExitHub()
 	local remote = GetGodRemote()
 	if remote then pcall(function() remote:FireServer(false) end) end
 	WalkSpeed, JumpPower, sprintOn, sprintHeld = DEFAULT_WALK, DEFAULT_JUMP, false, false
-	ApplyStats()
 	statsManaged = false
+	ApplyStats()
 	if warpConn then warpConn:Disconnect(); warpConn = nil end
-	local _, _, hrp = Parts()
-	if hrp and warping then hrp.Anchored = false end
-	warping = false
-	if tunnelFolder then tunnelFolder:Destroy() end
-	if poloWorld then poloWorld:Destroy() end
+	if tunnelFolder then tunnelFolder:Destroy(); tunnelFolder = nil end
+	if poloWorld then poloWorld:Destroy(); poloWorld = nil end
 	for _, c in ipairs(allConns) do c:Disconnect() end
+	table.clear(allConns)
 	Gui:Destroy()
 end
 
-ActionRow(lSet, "Minimize hub", "Collapse to a small button. RightShift also toggles the hub.", MinimizeHub, false)
-ActionRow(lSet, "Exit hub", "Turns everything off and removes the hub.", ExitHub, false)
-
----------------------------------------------------------------------
--- MINI BUTTON, DRAGGING, INPUT
----------------------------------------------------------------------
-Mini = New("TextButton", {
-	Name = "BYPOLO_MINI", Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, -23, 0, 14),
-	BackgroundColor3 = Accent, AutoButtonColor = false, Text = "P", TextColor3 = Color3.new(1, 1, 1),
-	Font = Enum.Font.GothamBold, TextSize = 18, Visible = false, ZIndex = 20,
-}, Gui)
-Corner(Mini, 23)
-OnAccent(function(c) Mini.BackgroundColor3 = c end)
-Mini.MouseButton1Click:Connect(RestoreHub)
+ActionRow(lSet, "Minimize hub", "Hide window to the floating BY POLO button.", MinimizeHub, false)
+ActionRow(lSet, "Exit hub", "Clean up everything and remove the UI.", ExitHub, false)
 
 MinBtn.MouseButton1Click:Connect(MinimizeHub)
-CloseBtn.MouseButton1Click:Connect(ExitHub)
+CloseBtn.MouseButton1Click:Connect(MinimizeHub)
+Mini.MouseButton1Click:Connect(RestoreHub)
 
-local dragging, dragStart, startPos
-TitleBar.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true
-		dragStart = input.Position
-		startPos = Main.Position
-	end
-end)
-Track(UIS.InputChanged:Connect(function(input)
-	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local d = input.Position - dragStart
-		Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+Track(UIS.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == TOGGLE_KEY then
+		if Main.Visible then MinimizeHub() else RestoreHub() end
+	elseif input.KeyCode == Enum.KeyCode.LeftShift then
+		sprintHeld = true
+		if statsManaged then ApplyStats() end
 	end
 end))
+
 Track(UIS.InputEnded:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = false
-	end
 	if input.KeyCode == Enum.KeyCode.LeftShift then
 		sprintHeld = false
 		if statsManaged then ApplyStats() end
 	end
 end))
 
-Track(UIS.InputBegan:Connect(function(input, gpe)
-	if gpe then return end
-	if input.KeyCode == TOGGLE_KEY then
-		if Main.Visible then MinimizeHub() else RestoreHub() end
-	elseif input.KeyCode == Enum.KeyCode.LeftShift then
-		sprintHeld = true
-		statsManaged = true
-		ApplyStats()
-	end
-end))
-
-Track(Player.CharacterAdded:Connect(function()
-	StopFly()
-	StopNoclip()
-	task.wait(0.5)
-	if statsManaged then ApplyStats() end
-end))
-
----------------------------------------------------------------------
--- START
----------------------------------------------------------------------
 ui.rainbow.Set(true)
-ui.ws.Refresh(); ui.jp.Refresh(); ui.fs.Refresh()
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V" .. VERSION .. " loaded. RightShift = hide / show")
+print("BY POLO HUB V4.0 LOADED!")
