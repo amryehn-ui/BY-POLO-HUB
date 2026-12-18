@@ -716,7 +716,7 @@ local Gui = New("ScreenGui", {
 	IgnoreGuiInset = true,
 }, PlayerGui)
 
-local PAD = 3
+local PAD = 2
 local Main = New("Frame", {
 	Name = "Main",
 	Size = UDim2.fromOffset(790, 476),
@@ -741,7 +741,7 @@ if workspace.CurrentCamera then
 	end))
 end
 
-local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.8, 0)
+local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2, 0)
 local MainGradient = New("UIGradient", {
 	Color = RainbowSeq,
 	Enabled = true,
@@ -756,7 +756,7 @@ local Inner = New("Frame", {
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
 }, Main)
-Corner(Inner, 17)
+Corner(Inner, 18)
 Stroke(Inner, LINE, 1, 0.88)
 
 -- Floating / Minimized iOS Glass BY POLO Button
@@ -1066,7 +1066,8 @@ end
 
 local function ActionRow(list, title, desc, onClick, primary)
 	local r = CreateRow(list, title, desc, true, 36)
-	Corner(r, 14)
+	r.ClipsDescendants = true
+	Corner(r, 16)
 	Stroke(r, LINE, 1, 0.88)
 	if primary then
 		r.BackgroundTransparency = 0.12
@@ -1183,11 +1184,6 @@ ui.noclip = ToggleRow(lMove, "Noclip", "Walk through walls and objects.", functi
 	if v then StartNoclip() else StopNoclip() end
 end)
 
-local lReset = CreateList(pMove)
-lReset.BackgroundTransparency = 1
-for _, child in ipairs(lReset:GetChildren()) do
-	if child:IsA("UIStroke") then child:Destroy() end
-end
 local function ResetDefaults()
 	WalkSpeed, JumpPower, flySpeed = DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY
 	sprintOn = false
@@ -1199,7 +1195,8 @@ local function ResetDefaults()
 	setUI("sprint", false)
 	ui.ws.Refresh(); ui.jp.Refresh(); ui.fs.Refresh()
 end
-ActionRow(lReset, "Reset defaults", "Speed 16, jump 50, everything off.", ResetDefaults, true)
+local resetBtn = ActionRow(pMove, "Reset defaults", "Speed 16, jump 50, everything off.", ResetDefaults, true)
+resetBtn.LayoutOrder = 99
 
 local pFly = CreatePage("fly")
 local lFly = CreateList(pFly)
