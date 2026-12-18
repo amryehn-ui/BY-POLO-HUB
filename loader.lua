@@ -75,7 +75,7 @@ local function Track(c)
 end
 
 ---------------------------------------------------------------------
--- THEME & RAINBOW
+-- THEME & BORDER RAINBOW
 ---------------------------------------------------------------------
 local BG = Color3.fromRGB(22, 22, 24)
 local TITLEBG = Color3.fromRGB(16, 16, 18)
@@ -106,7 +106,6 @@ local RainbowSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.80, Color3.fromRGB(165, 80, 255)),
 	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 60, 140)),
 })
-local rainbowGradients = {}
 local rainbowOn = true
 
 local function OnAccent(fn)
@@ -140,15 +139,6 @@ local function Stroke(parent, color, thickness, transparency)
 		Transparency = transparency or 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, parent)
-end
-
-local function AddRainbowGrad(parent, enabled)
-	local g = New("UIGradient", {
-		Color = RainbowSeq,
-		Enabled = (enabled ~= false),
-	}, parent)
-	table.insert(rainbowGradients, g)
-	return g
 end
 
 local function Parts()
@@ -507,7 +497,7 @@ local function ReturnBack()
 end
 
 ---------------------------------------------------------------------
--- GUI SHELL (FIXED RAINBOW BORDER & CORNERS)
+-- GUI SHELL
 ---------------------------------------------------------------------
 local Gui = New("ScreenGui", {
 	Name = "BY_POLO_HUB", ResetOnSpawn = false,
@@ -540,7 +530,10 @@ if workspace.CurrentCamera then
 end
 
 local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.8, 0)
-local MainGradient = AddRainbowGrad(MainStroke, true)
+local MainGradient = New("UIGradient", {
+	Color = RainbowSeq,
+	Enabled = true,
+}, MainStroke)
 
 local Inner = New("Frame", {
 	Name = "Inner",
@@ -552,24 +545,24 @@ local Inner = New("Frame", {
 }, Main)
 Corner(Inner, 13)
 
+-- Floating / Minimized BY POLO Button (solid theme, no rainbow)
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
 	Size = UDim2.fromOffset(146, 44),
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 14),
-	BackgroundColor3 = Color3.fromRGB(16, 16, 20),
+	BackgroundColor3 = TITLEBG,
 	AutoButtonColor = false,
-	Text = "✦ BY POLO",
-	TextColor3 = Color3.new(1, 1, 1),
+	Text = "BY POLO",
+	TextColor3 = TEXT,
 	Font = Enum.Font.GothamBlack,
 	TextSize = 14,
 	Visible = false,
 	ZIndex = 30,
 }, Gui)
 Corner(Mini, 14)
-local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.4, 0)
-AddRainbowGrad(MiniStroke, true)
-AddRainbowGrad(Mini, true)
+local MiniStroke = Stroke(Mini, Accent, 1.6, 0)
+OnAccent(function(c) MiniStroke.Color = c end)
 
 do
 	local dragging, dragStart, startPos = false
@@ -591,19 +584,13 @@ do
 	end))
 end
 
-Track(RunService.RenderStepped:Connect(function()
-	local rot = (os.clock() * 135) % 360
-	for i = #rainbowGradients, 1, -1 do
-		local g = rainbowGradients[i]
-		if g and g.Parent then
-			if g.Enabled then g.Rotation = rot end
-		else
-			table.remove(rainbowGradients, i)
-		end
+Track(RunService.RenderStepped:Connect(function(dt)
+	if rainbowOn and Main.Visible then
+		MainGradient.Rotation = (MainGradient.Rotation + dt * 110) % 360
 	end
 end))
 
--- title bar
+-- title bar (solid theme, no rainbow)
 local TitleBar = New("Frame", {
 	Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = TITLEBG, BorderSizePixel = 0,
 }, Inner)
@@ -621,16 +608,17 @@ New("TextLabel", {
 	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P",
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
 }, Logo)
-local LogoStroke = Stroke(Logo, Color3.new(1, 1, 1), 1.6, 0)
-AddRainbowGrad(LogoStroke, true)
-OnAccent(function(c) Logo.BackgroundColor3 = c end)
+local LogoStroke = Stroke(Logo, LINE, 1.4, 0.25)
+OnAccent(function(c)
+	Logo.BackgroundColor3 = c
+	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.25)
+end)
 
 local TitleLabel = New("TextLabel", {
 	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(58, 8), BackgroundTransparency = 1,
-	Text = "BY POLO Hub", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBlack, TextSize = 16,
+	Text = "BY POLO Hub", TextColor3 = TEXT, Font = Enum.Font.GothamBlack, TextSize = 16,
 	TextXAlignment = Enum.TextXAlignment.Left,
 }, TitleBar)
-AddRainbowGrad(TitleLabel, true)
 
 New("TextLabel", {
 	Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(58, 29), BackgroundTransparency = 1,
@@ -1012,7 +1000,6 @@ end
 ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
 	rainbowOn = v
 	MainGradient.Enabled = v
-	MiniStroke.Enabled = v
 	MainStroke.Transparency = v and 0 or 1
 	if not v then MainStroke.Color = Color3.fromRGB(48, 48, 54) end
 	ui.rainbow.Set(v)
