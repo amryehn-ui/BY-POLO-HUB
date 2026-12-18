@@ -1,13 +1,10 @@
 --[[
-	BY POLO HUB V5.3 — "By Ori889911 And Polo" (iOS Glass Edition)
+	BY POLO HUB V5.4 — "By Ori889911 And Polo" (iOS Glass Edition)
 
-- Re-execute safe: cleans up previous hub instance, connections, loops & world objects.
+- Re-execute safe: cleans up previous hub instance, connections, loops, ESP & world objects.
+- ESP in Shooters tab: body Highlight + BillboardGui name & distance tags.
 - Long-range TP: multi-anchor lookup, StreamingEnabled stream request, retries & velocity reset.
 - No hardcoded GitHub loader URL inside the script (optional via envStore.POLO_LOADER_URL).
-- 5 built-in DESIGNS, Smooth tab animations, Shooters, Players, Travel & Solo Hop.
-
-	Run as a LocalScript (StarterPlayerScripts) or on the client.
-	RightShift hides / shows the hub.
 ]]
 
 local Players = game:GetService("Players")
@@ -17,11 +14,12 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
 local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
 
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "5.3"
+local VERSION = "5.4"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
@@ -39,12 +37,10 @@ local LOADER_URL = (type(envStore.POLO_LOADER_URL) == "string" and envStore.POLO
 	and envStore.POLO_LOADER_URL
 	or ""
 
--- Cleanly destroy any previously running hub instance before re-executing
 if type(envStore.POLO_HUB_EXIT) == "function" then
 	pcall(envStore.POLO_HUB_EXIT)
 end
 
--- cleanup of older copies & legacy revive/diag GUIs
 for _, gui in ipairs(PlayerGui:GetChildren()) do
 	if gui:IsA("ScreenGui") then
 		if gui.Name == "BY_POLO_HUB" or gui.Name == "BY_POLO_FLIGHT_HUB" or gui.Name == "BY_POLO_GOD_UI" or gui.Name == "BYPOLO_MINI_GUI" then
@@ -61,6 +57,11 @@ for _, gui in ipairs(PlayerGui:GetChildren()) do
 			end
 		end
 	end
+end
+
+for _, container in ipairs({ CoreGui, PlayerGui }) do
+	local oldEsp = container:FindFirstChild("BY_POLO_ESP")
+	if oldEsp then pcall(function() oldEsp:Destroy() end) end
 end
 
 for _, n in ipairs({ "BY_POLO_WORLD", "BY_POLO_WARP_TUNNEL" }) do
@@ -95,10 +96,12 @@ local privateMode = (envStore.POLO_PRIVATE_ON == true)
 local privateConn
 local hopping = false
 
--- shooters state
+-- shooters & ESP state
 local aimOn = false
 local fovSize = 260
-local showNames = true
+local espBodyOn = false
+local espNamesOn = true
+local espMaxDist = 1500
 local boxOutline = true
 local hitChance = 85
 
@@ -295,6 +298,134 @@ end
 local function typing()
 	return UIS:GetFocusedTextBox() ~= nil
 end
+
+---------------------------------------------------------------------
+-- ESP (BODY HIGHLIGHT + NAME & DISTANCE TAGS)
+---------------------------------------------------------------------
+local espFolder = Instance.new("Folder")
+espFolder.Name = "BY_POLO_ESP"
+do
+	local ok = pcall(function() espFolder.Parent = CoreGui end)
+	if not ok or not espFolder.Parent then
+		espFolder.Parent = PlayerGui
+	end
+end
+
+local espEntries = {}
+
+local function ClearPlayerEsp(plr)
+	local entry = espEntries[plr]
+	if not entry then return end
+	if entry.highlight then pcall(function() entry.highlight:Destroy() end) end
+	if entry.billboard then pcall(function() entry.billboard:Destroy() end) end
+	espEntries[plr] = nil
+end
+
+local function ClearAllEsp()
+	for plr in pairs(espEntries) do
+		ClearPlayerEsp(plr)
+	end
+end
+
+local function GetEspColor(plr)
+	if plr.Team and plr.Team.TeamColor then
+		return plr.Team.TeamColor.Color
+	end
+	return Accent
+end
+
+local function EnsurePlayerEsp(plr)
+	if plr == Player or exited then return end
+	local char = plr.Character
+	local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+	if not char or not head then
+		ClearPlayerEsp(plr)
+		return
+	end
+
+	local entry = espEntries[plr]
+	if not entry then
+		entry = {}
+		espEntries[plr] = entry
+	end
+
+	if not entry.highlight or entry.highlight.Parent == nil then
+		local hl = Instance.new("Highlight")
+		hl.Name = "PoloBodyESP"
+		hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		hl.FillTransparency = 0.55
+		hl.OutlineTransparency = 0
+		hl.Adornee = char
+		hl.Parent = espFolder
+		entry.highlight = hl
+	elseif entry.highlight.Adornee ~= char then
+		entry.highlight.Adornee = char
+	end
+
+	if not entry.billboard or entry.billboard.Parent == nil then
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "PoloNameESP"
+		bb.AlwaysOnTop = true
+		bb.Size = UDim2.fromOffset(180, 40)
+		bb.StudsOffset = Vector3.new(0, 3.2, 0)
+		bb.Adornee = head
+		bb.Parent = espFolder
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "Label"
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 13
+		lbl.TextColor3 = Color3.new(1, 1, 1)
+		lbl.TextStrokeTransparency = 0.25
+		lbl.TextStrokeColor3 = Color3.new(0, 0, 0)
+		lbl.Parent = bb
+
+		entry.billboard = bb
+		entry.label = lbl
+	elseif entry.billboard.Adornee ~= head then
+		entry.billboard.Adornee = head
+	end
+
+	local col = GetEspColor(plr)
+	entry.highlight.FillColor = col
+	entry.highlight.OutlineColor = boxOutline and Color3.new(1, 1, 1) or col
+
+	local _, _, myHrp = Parts()
+	local distText = ""
+	local inRange = true
+	if myHrp then
+		local dist = (head.Position - myHrp.Position).Magnitude
+		inRange = dist <= espMaxDist
+		distText = string.format(" [%dm]", math.floor(dist))
+	end
+
+	local showBody = espBodyOn and inRange
+	local showName = espNamesOn and inRange
+
+	entry.highlight.Enabled = showBody
+	entry.billboard.Enabled = showName
+	if showName and entry.label then
+		entry.label.TextColor3 = col
+		entry.label.Text = plr.DisplayName .. " (@" .. plr.Name .. ")" .. distText
+	end
+end
+
+Track(Players.PlayerRemoving:Connect(ClearPlayerEsp))
+
+Track(RunService.RenderStepped:Connect(function()
+	if exited then return end
+	if not espBodyOn and not espNamesOn then
+		if next(espEntries) ~= nil then ClearAllEsp() end
+		return
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= Player then
+			EnsurePlayerEsp(plr)
+		end
+	end
+end))
 
 ---------------------------------------------------------------------
 -- MOVEMENT
@@ -1078,7 +1209,6 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- title bar
 local TitleBar = New("Frame", {
 	Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, BorderSizePixel = 0,
 }, Inner)
@@ -1134,7 +1264,6 @@ end
 local MinBtn = TitleBtn("–", -94)
 local CloseBtn = TitleBtn("✕", -52)
 
--- sidebar
 local SIDE_W = 228
 local Side = New("Frame", {
 	Size = UDim2.new(0, SIDE_W, 1, -56), Position = UDim2.fromOffset(0, 56),
@@ -1168,7 +1297,6 @@ local NavScroll = New("ScrollingFrame", {
 New("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, NavScroll)
 New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, NavScroll)
 
--- content
 local Content = New("ScrollingFrame", {
 	Size = UDim2.new(1, -SIDE_W, 1, -56), Position = UDim2.fromOffset(SIDE_W, 56),
 	BackgroundTransparency = 0.45, BorderSizePixel = 0, ScrollBarThickness = 4,
@@ -1542,7 +1670,7 @@ local gHub = AddGroup("Hub")
 AddNav(gPlayer, "move", "⚡", "Movement", "speed jump sprint noclip walk run")
 AddNav(gPlayer, "fly", "🕊️", "Flight", "fly flight air")
 AddNav(gPlayer, "safe", "🛡️", "Survival", "god mode health heal")
-AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp outline hit chance")
+AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp body names outline hit chance")
 AddNav(gWorld, "players", "👥", "Players", "tp teleport bring goto players list")
 AddNav(gWorld, "world", "🌌", "Travel", "warp teleport polo world return private solo server hop")
 AddNav(gHub, "look", "🎨", "Appearance", "theme design galaxy aurora sunset neon rainbow")
@@ -1623,6 +1751,21 @@ end)
 
 local pShoot = CreatePage("shoot")
 local lShoot = CreateList(pShoot)
+ui.espBody = ToggleRow(lShoot, "ESP body", "Highlight player bodies through walls.", function(v)
+	espBodyOn = v
+	ui.espBody.Set(v)
+end)
+ui.names = ToggleRow(lShoot, "ESP names", "Show player names & distance above heads.", function(v)
+	espNamesOn = v
+	ui.names.Set(v)
+end)
+ui.espDist = StepperRow(lShoot, "ESP max dist", "Maximum ESP range in studs.",
+	function() return tostring(espMaxDist) end,
+	function(d) espMaxDist = math.clamp(espMaxDist + d * 250, 250, 5000) end)
+ui.outline = ToggleRow(lShoot, "ESP outline", "White outline around highlighted bodies.", function(v)
+	boxOutline = v
+	ui.outline.Set(v)
+end)
 ui.aim = ToggleRow(lShoot, "Aimbot FOV", "Camera-only FOV circle & soft assist.", function(v)
 	aimOn = v
 	ui.aim.Set(v)
@@ -1633,14 +1776,6 @@ ui.fov = StepperRow(lShoot, "FOV radius", "Size of the aim circle in pixels.",
 ui.hit = StepperRow(lShoot, "Hit chance", "Assist strength percentage.",
 	function() return tostring(hitChance) .. "%" end,
 	function(d) hitChance = math.clamp(hitChance + d * 5, 10, 100) end)
-ui.names = ToggleRow(lShoot, "Name tags", "Show player names & avatars above targets.", function(v)
-	showNames = v
-	ui.names.Set(v)
-end)
-ui.outline = ToggleRow(lShoot, "Target outline", "Highlight targets inside the FOV.", function(v)
-	boxOutline = v
-	ui.outline.Set(v)
-end)
 
 -- Players TP page
 local pPlayers = CreatePage("players")
@@ -1770,6 +1905,10 @@ end
 local function ExitHub()
 	if exited then return end
 	exited = true
+	espBodyOn = false
+	espNamesOn = false
+	ClearAllEsp()
+	if espFolder then pcall(function() espFolder:Destroy() end) end
 	StopFly()
 	StopNoclip()
 	privateMode = false
@@ -1899,6 +2038,7 @@ end))
 
 ApplyTheme()
 ui.rainbow.Set(true)
+ui.espBody.Set(false)
 ui.names.Set(true)
 ui.outline.Set(true)
 if privateMode then
@@ -1908,4 +2048,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V5.3 LOADED!")
+print("BY POLO HUB V5.4 LOADED!")
