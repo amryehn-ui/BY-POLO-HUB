@@ -1951,4 +1951,242 @@ local function LaunchHub()
 					holder = holder, rings = rings,
 					x = nx, y = ny,
 					ph = rng:NextNumber(0, 6.283),
-					sp = rng:NextNumber(0.07, 0.16
+					sp = rng:NextNumber(0.07, 0.16),
+					drift = rng:NextNumber(-2.2, 2.2),
+				})
+			end
+
+			-- ── stars: three parallax layers, crisp & tiny ──
+			local layers = {
+				{ count = 90, minS = 1, maxS = 1, spd = 4.5,  baseT = 0.52, amp = 0.22, bloom = false, sat = 0.42 },
+				{ count = 70, minS = 1, maxS = 2, spd = 9.0,  baseT = 0.36, amp = 0.26, bloom = false, sat = 0.60 },
+				{ count = 45, minS = 2, maxS = 3, spd = 14.0, baseT = 0.16, amp = 0.30, bloom = true,  sat = 0.68 },
+			}
+
+			for _, L in ipairs(layers) do
+				for _ = 1, L.count do
+					local size = rng:NextInteger(L.minS, L.maxS)
+					local fx, fy = math.floor(rng:NextNumber(-6, w + 6)), math.floor(rng:NextNumber(-6, h + 6))
+
+					-- ~45% stay pure white, the rest are colored and keep shifting hue
+					local sat = (rng:NextNumber() < 0.45) and 0 or rng:NextNumber(0.2, L.sat)
+					local hue = rng:NextNumber(0, 1)
+					local val = rng:NextNumber(0.8, 1)
+					local col = Color3.fromHSV(hue, sat, val)
+
+					local parts = {}
+					local function addPart(pw, ph, ox, oy, tr, isCore)
+						local fr = New("Frame", {
+							Size = UDim2.fromOffset(pw, ph),
+							Position = UDim2.fromOffset(fx + ox, fy + oy),
+							BackgroundColor3 = col,
+							BackgroundTransparency = tr,
+							BorderSizePixel = 0,
+						}, decoFrame)
+						Corner(fr, math.min(pw, ph))
+						table.insert(parts, { f = fr, ox = ox, oy = oy, tr = tr, core = isCore })
+					end
+
+					-- layered bloom (nested halos read as a soft radial glow, no hard edge)
+					local wantBloom = L.bloom and rng:NextNumber() < 0.4
+					if wantBloom then
+						addPart(size + 10, size + 10, -5, -5, 0.962)
+						addPart(size + 4,  size + 4,  -2, -2, 0.905)
+					end
+
+					-- cross sparkle on the very brightest
+					local wantFlare = wantBloom and rng:NextNumber() < 0.35
+					if wantFlare then
+						local fl = rng:NextInteger(9, 13)
+						addPart(fl, 1, math.floor((size - fl) / 2), math.floor((size - 1) / 2), 0.72)
+						addPart(1, fl, math.floor((size - 1) / 2), math.floor((size - fl) / 2), 0.72)
+					end
+
+					addPart(size, size, 0, 0, L.baseT, true)
+
+					-- slow drift, each layer its own speed
+					local ang = rng:NextNumber(-0.55, 0.55)
+					if rng:NextNumber() < 0.5 then ang = ang + math.pi end
+					local spd = L.spd * rng:NextNumber(0.6, 1.4)
+
+					table.insert(sf.stars, {
+						parts = parts,
+						x = fx, y = fy,
+						vx = math.cos(ang) * spd,
+						vy = math.sin(ang) * spd * 0.55,
+						baseT = L.baseT, amp = L.amp,
+						freq = rng:NextNumber(1.1, 3.4),
+						ph = rng:NextNumber(0, 6.283),
+						hue = hue, sat = sat, val = val,
+						hs = rng:NextNumber(0.012, 0.04) * ((rng:NextNumber() < 0.5) and -1 or 1),
+					})
+				end
+			end
+
+			sf.sizeConn = decoFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+				local s = decoFrame.AbsoluteSize
+				if s.X > 40 and s.Y > 40 then sf.w, sf.h = s.X, s.Y end
+			end)
+		end
+
+		UpdateStarField = function(dt)
+			local sf = starField
+			if not sf or exited or not Main.Visible then return end
+			if dt > 0.05 then dt = 0.05 end
+			sf.t = sf.t + dt
+
+			-- nebula wisps: slow drift + gentle breathing
+			for _, wp in ipairs(sf.wisps) do
+				wp.x = wp.x + wp.drift * dt
+				if wp.x > sf.w + 170 then wp.x = -210 elseif wp.x < -210 then wp.x = sf.w + 170 end
+				wp.holder.Position = UDim2.fromOffset(wp.x, wp.y)
+				local breathe = math.sin(sf.t * wp.sp + wp.ph) * 0.018
+				for _, r in ipairs(wp.rings) do
+					r.f.BackgroundTransparency = math.clamp(r.t + breathe, 0.84, 0.995)
+				end
+			end
+
+			-- stars: drift + twinkle (colour refresh ~30 Hz, no flicker)
+			sf.colorAcc = sf.colorAcc + dt
+			local recolor = sf.colorAcc >= 0.033
+			if recolor then sf.colorAcc = 0 end
+
+			for _, s in ipairs(sf.stars) do
+				s.x = s.x + s.vx * dt
+				s.y = s.y + s.vy * dt
+				if s.x > sf.w + 6 then s.x = s.x - sf.w - 12 elseif s.x < -6 then s.x = s.x + sf.w + 12 end
+				if s.y > sf.h + 6 then s.y = s.y - sf.h - 12 elseif s.y < -6 then s.y = s.y + sf.h + 12 end
+
+				-- keep the position fractional: flooring made every star hop 1px at a time
+				local px, py = s.x, s.y
+				local tw = math.sin(sf.t * s.freq + s.ph) * s.amp
+				local c
+				if recolor and s.sat > 0 then
+					c = Color3.fromHSV((s.hue + sf.t * s.hs) % 1, s.sat, s.val)
+				end
+				for _, p in ipairs(s.parts) do
+					p.f.Position = UDim2.fromOffset(px + p.ox, py + p.oy)
+					if p.core then
+						p.f.BackgroundTransparency = math.clamp(s.baseT + tw, 0.05, 0.96)
+					end
+					if c then p.f.BackgroundColor3 = c end
+				end
+			end
+
+			-- meteors
+			sf.meteorIn = sf.meteorIn - dt
+			if sf.meteorIn <= 0 then
+				sf.meteorIn = sf.rng:NextNumber(7, 15)
+				SpawnMeteor(sf, sf.rng)
+			end
+			for i = #sf.meteors, 1, -1 do
+				local mm = sf.meteors[i]
+				mm.life = mm.life + dt
+				mm.x = mm.x + mm.dx * dt
+				mm.y = mm.y + mm.dy * dt
+				mm.f.Position = UDim2.fromOffset(mm.x, mm.y)
+				-- fade out as it crosses the sky
+				local fade = math.clamp((mm.life - 0.7) / 0.9, 0, 1)
+				mm.f.BackgroundTransparency = 0.12 + fade * 0.88
+				if mm.life > 1.7 or mm.x < -mm.len - 80 or mm.x > sf.w + mm.len + 80 or mm.y > sf.h + 90 then
+					pcall(function() mm.f:Destroy() end)
+					table.remove(sf.meteors, i)
+				end
+			end
+		end
+
+		BuildDeco = function(kind)
+			StopStarField()
+			table.clear(decoUpdaters)
+			for _, ch in ipairs(decoFrame:GetChildren()) do ch:Destroy() end
+			if kind == "sheen" then
+				AddGlassSheen(decoFrame, 0.84, 1)
+			elseif kind == "stars" then
+				BuildStarField()
+			elseif kind == "aurora" then
+				-- three soft light bands, edges fade out (they run off-screen so no hard cut)
+				for _, b in ipairs({ {0.06, 0.30, 0.30}, {0.40, 0.34, 0.55}, {0.72, 0.28, 0.78} }) do
+					local band = New("Frame", { Size = UDim2.new(1.35,0,0,b[2]), Position = UDim2.fromScale(-0.17, b[1]), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0, Rotation = b[3] * 6 }, decoFrame)
+					New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Theme.accent:Lerp(Color3.new(1,1,1), 0.25)), Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, b[3]), NumberSequenceKeypoint.new(1, 1),
+					}) }, band)
+					table.insert(decoUpdaters, function(t)
+						band.BackgroundColor3 = t.accent
+						local g = band:FindFirstChildOfClass("UIGradient")
+						if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.new(1,1,1), 0.25)) end
+					end)
+				end
+			elseif kind == "sunset" then
+				-- warm glow rising from the bottom edge, fades upward
+				local glow = New("Frame", { Size = UDim2.new(1.4,0,0.5,0), Position = UDim2.fromScale(-0.2,0.6), BackgroundColor3 = Theme.accent, BackgroundTransparency = 1, BorderSizePixel = 0 }, decoFrame)
+				New("UIGradient", { Rotation = 90, Color = ColorSequence.new(Theme.accent, Color3.fromRGB(255,90,140)), Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82),
+				}) }, glow)
+				local horizon = New("Frame", { Size = UDim2.new(1.3,0,0,2), Position = UDim2.fromScale(-0.15,0.72), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.55, BorderSizePixel = 0 }, decoFrame)
+				New("UIGradient", { Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1),
+				}) }, horizon)
+				table.insert(decoUpdaters, function(t)
+					glow.BackgroundColor3 = t.accent; horizon.BackgroundColor3 = t.accent
+					local g = glow:FindFirstChildOfClass("UIGradient")
+					if g then g.Color = ColorSequence.new(t.accent, t.accent:Lerp(Color3.fromRGB(255,90,140), 0.5)) end
+				end)
+			elseif kind == "grid" then
+				for x = 0.1, 0.9, 0.1 do
+					New("Frame", { Size = UDim2.new(0,1,1,0), Position = UDim2.fromScale(x,0), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.93, BorderSizePixel = 0 }, decoFrame)
+				end
+				for y = 0.12, 0.94, 0.12 do
+					New("Frame", { Size = UDim2.new(1,0,0,1), Position = UDim2.fromScale(0,y), BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.95, BorderSizePixel = 0 }, decoFrame)
+				end
+			end
+		end
+		PaintBorder = function()
+			if not rainbowOn then MainStroke.Color = Theme.off; MiniStroke.Color = Theme.off
+			else MainStroke.Color = Theme.line; MiniStroke.Color = Color3.new(1,1,1) end
+		end
+		ApplyTheme = function()
+			for _, b in ipairs(themeBindings) do pcall(function() b.obj[b.prop] = Theme[b.key] end) end
+			SetAccent(Theme.accent); BuildDeco(Theme.deco)
+			for _, fn in ipairs(decoUpdaters) do fn(Theme) end
+			if designBtns then for i, st in ipairs(designBtns) do st.Transparency = (i == themeIdx) and 0 or 1 end end
+			PaintBorder()
+			if selectedPage then Switch(selectedPage) end
+		end
+		Track(UIS.InputBegan:Connect(function(input, processed)
+			if exited or processed then return end
+			if input.KeyCode == TOGGLE_KEY then if Main.Visible then MinimizeHub() else RestoreHub() end
+			elseif input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = true; if statsManaged then ApplyStats() end end
+		end))
+		Track(UIS.InputEnded:Connect(function(input)
+			if exited then return end
+			if input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false; if statsManaged then ApplyStats() end end
+		end))
+		ApplyTheme()
+		ui.rainbow.Set(true); ui.espBox.Set(true); ui.espBody.Set(false); ui.names.Set(true); ui.outline.Set(true); ui.autoFire.Set(false)
+		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
+		SyncGodUI(); Switch("move")
+		print("BY ORI HUB V5.7 LOADED!")
+	end)
+end
+
+local function TryUnlock()
+	local val = string.gsub(InputBox.Text, "%s+", "")
+	if ValidCode(val) then
+		LaunchHub()
+	else
+		ErrLbl.Text = "❌  Wrong code — check the site"
+		InputStroke.Color = Color3.fromRGB(240,71,71)
+		InputStroke.Transparency = 0.1
+		task.spawn(ShakeCard)
+		task.delay(2.2, function()
+			ErrLbl.Text = ""
+			InputStroke.Color = Color3.fromRGB(88,101,242)
+			InputStroke.Transparency = 0.5
+		end)
+	end
+end
+
+BtnClick.MouseButton1Click:Connect(TryUnlock)
+InputBox:GetPropertyChangedSignal("Text"):Connect(function()
+	if #string.gsub(InputBox.Text, "%s+", "") == 6 then TryUnlock() end
+end)
