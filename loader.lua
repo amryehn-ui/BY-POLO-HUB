@@ -1,5 +1,5 @@
 --[[
-	BY POLO HUB V4.0 (iOS Glass Edition)
+	BY POLO HUB V4.1 (iOS Glass Edition)
 	Flat/Glass dark UI: Movement, Flight, Survival, Travel, Appearance, Settings.
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
@@ -16,7 +16,7 @@ local HttpService = game:GetService("HttpService")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
-local VERSION = "4.0"
+local VERSION = "4.1"
 local LOADER_URL = "https://raw.githubusercontent.com/amryehn-ui/BY-POLO-HUB/main/loader.lua"
 local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
@@ -708,7 +708,7 @@ local function SetAllowOthers(v)
 end
 
 ---------------------------------------------------------------------
--- GUI SHELL (IOS GLASS)
+-- GUI SHELL (IOS GLASS + ROUNDED RAINBOW BACKING)
 ---------------------------------------------------------------------
 local Gui = New("ScreenGui", {
 	Name = "BY_POLO_HUB", ResetOnSpawn = false,
@@ -716,7 +716,7 @@ local Gui = New("ScreenGui", {
 	IgnoreGuiInset = true,
 }, PlayerGui)
 
-local PAD = 2
+local PAD = 3
 local Main = New("Frame", {
 	Name = "Main",
 	Size = UDim2.fromOffset(790, 476),
@@ -726,8 +726,26 @@ local Main = New("Frame", {
 	BackgroundTransparency = 0.14,
 	BorderSizePixel = 0,
 	ClipsDescendants = false,
+	ZIndex = 2,
 }, Gui)
-Corner(Main, 20)
+Corner(Main, 22)
+
+-- Rounded rainbow backing frame (prevents sharp/square border artifacts)
+local RainbowBack = New("Frame", {
+	Name = "RainbowBack",
+	Size = UDim2.new(1, 6, 1, 6),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BackgroundTransparency = 0,
+	BorderSizePixel = 0,
+	ZIndex = 1,
+}, Main)
+Corner(RainbowBack, 25)
+local RainbowBackGrad = New("UIGradient", {
+	Color = RainbowSeq,
+	Enabled = true,
+}, RainbowBack)
 
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 local uiScale = New("UIScale", {
@@ -741,23 +759,20 @@ if workspace.CurrentCamera then
 	end))
 end
 
-local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2, 0)
-local MainGradient = New("UIGradient", {
-	Color = RainbowSeq,
-	Enabled = true,
-}, MainStroke)
+local MainStroke = Stroke(Main, LINE, 1, 0.85)
 
 local Inner = New("Frame", {
 	Name = "Inner",
 	Size = UDim2.new(1, -PAD * 2, 1, -PAD * 2),
 	Position = UDim2.fromOffset(PAD, PAD),
 	BackgroundColor3 = BG,
-	BackgroundTransparency = 0.22,
+	BackgroundTransparency = 0.12,
 	BorderSizePixel = 0,
 	ClipsDescendants = true,
+	ZIndex = 3,
 }, Main)
-Corner(Inner, 18)
-Stroke(Inner, LINE, 1, 0.88)
+Corner(Inner, 19)
+Stroke(Inner, LINE, 1, 0.90)
 
 -- Floating / Minimized iOS Glass BY POLO Button
 local Mini = New("TextButton", {
@@ -792,7 +807,7 @@ do
 		end
 	end)
 	Track(UIS.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
@@ -808,7 +823,7 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	if not rainbowOn then return end
 	local step = dt * 110
 	if Main.Visible then
-		MainGradient.Rotation = (MainGradient.Rotation + step) % 360
+		RainbowBackGrad.Rotation = (RainbowBackGrad.Rotation + step) % 360
 	end
 	if Mini.Visible then
 		MiniGradient.Rotation = (MiniGradient.Rotation + step) % 360
@@ -912,7 +927,7 @@ local Content = New("ScrollingFrame", {
 }, Inner)
 New("UIPadding", {
 	PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
-	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 26),
+	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 22),
 }, Content)
 
 ---------------------------------------------------------------------
@@ -1065,13 +1080,40 @@ local function StepperRow(list, title, desc, getText, onStep)
 end
 
 local function ActionRow(list, title, desc, onClick, primary)
-	local r = CreateRow(list, title, desc, true, 36)
-	r.ClipsDescendants = true
+	local wrap = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 68),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		LayoutOrder = (listOrder + 100),
+	}, list)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 6) }, wrap)
+
+	local r = New("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = ROW,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		ClipsDescendants = true,
+	}, wrap)
 	Corner(r, 16)
 	Stroke(r, LINE, 1, 0.88)
+
+	New("TextLabel", {
+		Name = "Title", Size = UDim2.new(1, -36, 0, 20), Position = UDim2.fromOffset(18, 13),
+		BackgroundTransparency = 1, Text = title, TextColor3 = TEXT, Font = Enum.Font.GothamMedium,
+		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, r)
+	local descLbl = New("TextLabel", {
+		Name = "Desc", Size = UDim2.new(1, -36, 0, 18), Position = UDim2.fromOffset(18, 36),
+		BackgroundTransparency = 1, Text = desc, TextColor3 = MUTE, Font = Enum.Font.Gotham,
+		TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, r)
+
 	if primary then
 		r.BackgroundTransparency = 0.12
-		r.Desc.TextColor3 = Color3.fromRGB(232, 236, 255)
+		descLbl.TextColor3 = Color3.fromRGB(232, 236, 255)
 		OnAccent(function(c) r.BackgroundColor3 = c end)
 		r.MouseEnter:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.02 }):Play() end)
 		r.MouseLeave:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.12 }):Play() end)
@@ -1079,7 +1121,7 @@ local function ActionRow(list, title, desc, onClick, primary)
 		Hover(r, ROW)
 	end
 	r.MouseButton1Click:Connect(onClick)
-	return r
+	return wrap
 end
 
 ---------------------------------------------------------------------
@@ -1255,15 +1297,15 @@ for i, c in ipairs(Accents) do
 end
 ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
 	rainbowOn = v
-	MainGradient.Enabled = v
+	RainbowBack.Visible = v
+	RainbowBackGrad.Enabled = v
 	MiniGradient.Enabled = v
-	MainStroke.Transparency = v and 0 or 1
 	MiniStroke.Transparency = v and 0 or 1
 	if not v then
 		MainStroke.Color = Color3.fromRGB(70, 74, 88)
 		MiniStroke.Color = Color3.fromRGB(70, 74, 88)
 	else
-		MainStroke.Color = Color3.new(1, 1, 1)
+		MainStroke.Color = LINE
 		MiniStroke.Color = Color3.new(1, 1, 1)
 	end
 	ui.rainbow.Set(v)
@@ -1335,4 +1377,4 @@ else
 end
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V4.0 LOADED!")
+print("BY POLO HUB V4.1 LOADED!")
