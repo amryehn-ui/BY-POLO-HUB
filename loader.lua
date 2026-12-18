@@ -19,7 +19,6 @@ local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
 local SPRINT_SPEED = 48
 local TOGGLE_KEY = Enum.KeyCode.RightShift
 
--- cleanup of an older copy
 for _, name in ipairs({ "BY_POLO_HUB", "BYPOLO_MINI_GUI" }) do
 	local old = PlayerGui:FindFirstChild(name)
 	if old then old:Destroy() end
@@ -70,7 +69,7 @@ local CONTENTBG = Color3.fromRGB(28, 28, 31)
 local ROW = Color3.fromRGB(39, 39, 43)
 local ROWHOVER = Color3.fromRGB(46, 46, 51)
 local OFFC = Color3.fromRGB(61, 61, 68)
-local LINE = Color3.fromRGB(30, 30, 35)
+local LINE = Color3.fromRGB(32, 32, 38)
 local TEXT = Color3.fromRGB(244, 244, 246)
 local MUTE = Color3.fromRGB(154, 154, 165)
 
@@ -500,20 +499,30 @@ local Gui = New("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 }, PlayerGui)
 
+local PAD = 4
 local Main = New("Frame", {
 	Name = "Main", Size = UDim2.fromOffset(780, 470),
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	BackgroundColor3 = BG, BorderSizePixel = 0, ClipsDescendants = true,
 }, Gui)
-Corner(Main, 14)
+Corner(Main, 16)
 
 local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 New("UIScale", { Scale = math.clamp(math.min(vp.X / 840, vp.Y / 520), 0.5, 1) }, Main)
 
-local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.8, 0)
+local MainStroke = Stroke(Main, Color3.new(1, 1, 1), 2.4, 0)
 local MainGradient = AddRainbowGrad(MainStroke, true)
 
--- Floating / Minimized BY POLO Rainbow Button
+local Inner = New("Frame", {
+	Name = "Inner",
+	Size = UDim2.new(1, -PAD * 2, 1, -PAD * 2),
+	Position = UDim2.fromOffset(PAD, PAD),
+	BackgroundColor3 = BG,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+}, Main)
+Corner(Inner, 13)
+
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
 	Size = UDim2.fromOffset(146, 44),
@@ -529,11 +538,10 @@ local Mini = New("TextButton", {
 	ZIndex = 30,
 }, Gui)
 Corner(Mini, 14)
-local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.6, 0)
+local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.4, 0)
 AddRainbowGrad(MiniStroke, true)
 AddRainbowGrad(Mini, true)
 
--- Drag Mini button
 do
 	local dragging, dragStart, startPos = false
 	Mini.InputBegan:Connect(function(input)
@@ -554,7 +562,7 @@ do
 	end))
 end
 
-Track(RunService.RenderStepped:Connect(function(dt)
+Track(RunService.RenderStepped:Connect(function()
 	local rot = (os.clock() * 135) % 360
 	for i = #rainbowGradients, 1, -1 do
 		local g = rainbowGradients[i]
@@ -569,7 +577,7 @@ end))
 -- title bar
 local TitleBar = New("Frame", {
 	Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = TITLEBG, BorderSizePixel = 0,
-}, Main)
+}, Inner)
 New("Frame", {
 	Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1),
 	BackgroundColor3 = LINE, BorderSizePixel = 0,
@@ -584,7 +592,7 @@ New("TextLabel", {
 	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P",
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
 }, Logo)
-local LogoStroke = Stroke(Logo, Color3.new(1, 1, 1), 1.8, 0)
+local LogoStroke = Stroke(Logo, Color3.new(1, 1, 1), 1.6, 0)
 AddRainbowGrad(LogoStroke, true)
 OnAccent(function(c) Logo.BackgroundColor3 = c end)
 
@@ -616,10 +624,11 @@ local MinBtn = TitleBtn("–", -88)
 local CloseBtn = TitleBtn("✕", -48)
 
 -- sidebar
+local SIDE_W = 224
 local Side = New("Frame", {
-	Size = UDim2.new(0, 230, 1, -54), Position = UDim2.fromOffset(0, 54),
-	BackgroundColor3 = SIDEBG, BorderSizePixel = 0,
-}, Main)
+	Size = UDim2.new(0, SIDE_W, 1, -54), Position = UDim2.fromOffset(0, 54),
+	BackgroundColor3 = SIDEBG, BorderSizePixel = 0, ClipsDescendants = true,
+}, Inner)
 
 local SearchFrame = New("Frame", {
 	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 10),
@@ -647,13 +656,14 @@ New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)
 
 -- content
 local Content = New("ScrollingFrame", {
-	Size = UDim2.new(1, -230, 1, -54), Position = UDim2.fromOffset(230, 54),
+	Size = UDim2.new(1, -SIDE_W, 1, -54), Position = UDim2.fromOffset(SIDE_W, 54),
 	BackgroundColor3 = CONTENTBG, BorderSizePixel = 0, ScrollBarThickness = 4,
 	ScrollBarImageColor3 = OFFC, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, Main)
+	ClipsDescendants = true,
+}, Inner)
 New("UIPadding", {
 	PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
-	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 20),
+	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16),
 }, Content)
 
 ---------------------------------------------------------------------
@@ -951,11 +961,11 @@ local pLook = CreatePage("look")
 local lLook = CreateList(pLook)
 local accRow = CreateRow(lLook, "Accent color", "Changes buttons, switches and the logo.", false, 240)
 local swHolder = New("Frame", {
-	Size = UDim2.fromOffset(190, 28), Position = UDim2.new(1, -208, 0.5, -14), BackgroundTransparency = 1,
+	Size = UDim2.fromOffset(182, 32), Position = UDim2.new(1, -200, 0.5, -16), BackgroundTransparency = 1,
 }, accRow)
 New("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
-	VerticalAlignment = Enum.VerticalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Right,
 }, swHolder)
 local swatches = {}
 for i, c in ipairs(Accents) do
@@ -963,7 +973,7 @@ for i, c in ipairs(Accents) do
 		Size = UDim2.fromOffset(26, 26), BackgroundColor3 = c, AutoButtonColor = false, Text = "", LayoutOrder = i,
 	}, swHolder)
 	Corner(s, 13)
-	local st = Stroke(s, Color3.new(1, 1, 1), 2, i == 1 and 0 or 1)
+	local st = Stroke(s, Color3.new(1, 1, 1), 2.2, i == 1 and 0 or 1)
 	swatches[i] = st
 	s.MouseButton1Click:Connect(function()
 		SetAccent(c)
@@ -1036,4 +1046,4 @@ end))
 ui.rainbow.Set(true)
 SyncGodUI()
 Switch("move")
-print("BY POLO HUB V4.1 LOADED!")
+print("BY POLO HUB V4.2 LOADED!")
