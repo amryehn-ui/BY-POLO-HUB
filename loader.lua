@@ -1,11 +1,12 @@
 --[[
 	BY POLO HUB V5.0 — "By Ori889911 And Polo" (iOS Glass Edition)
 
-	* 5 built-in DESIGNS (no color pickers — just switch looks):
-	  1. Midnight Glass  2. Galaxy (stars)  3. Aurora  4. Sunset  5. Cyber Neon
-	* NEW "Shooters" page: aimbot circle (FOV), avatar+name tags,
+- 5 built-in DESIGNS (no color pickers — just switch looks):
+  1. Midnight Glass  2. Galaxy (stars)  3. Aurora  4. Sunset  5. Cyber Neon
+- NEW "Shooters" page: aimbot circle (FOV), avatar+name tags,
 	  target outline and hit chance. Camera-only (no server calls).
-	* Fixed solo-server hopping: pagination, retries, teleport-failure recovery.
+- NEW "Players" page: TP to any player in the server.
+- Fixed solo-server hopping: pagination, retries, teleport-failure recovery.
 
 	Run as a LocalScript (StarterPlayerScripts) or on the client.
 	RightShift hides / shows the hub.
@@ -242,8 +243,6 @@ local function Corner(parent, r)
 	return New("UICorner", { CornerRadius = UDim.new(0, r) }, parent)
 end
 
--- pass a theme key ("row", "line", ...) to auto-recolor on design switch,
--- or a Color3 to keep a fixed color.
 local function Stroke(parent, col, thickness, transparency)
 	local st = New("UIStroke", {
 		Thickness = thickness or 1,
@@ -537,7 +536,7 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------------
--- WORLD / WARP
+-- WORLD / WARP & PLAYER TP
 ---------------------------------------------------------------------
 local function BuildPoloWorld()
 	if poloWorld and poloWorld.Parent then return end
@@ -635,6 +634,19 @@ local function ReturnBack()
 	PlayWarp(target, function() savedReturnCFrame = nil end)
 end
 
+local function TeleportToPlayer(targetPlr)
+	if not targetPlr or targetPlr == Player then return false end
+	local char, _, hrp = Parts()
+	local tChar = targetPlr.Character
+	local tHrp = tChar and tChar:FindFirstChild("HumanoidRootPart")
+	if not char or not hrp or not tHrp then return false end
+	if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
+	local dest = tHrp.CFrame * CFrame.new(0, 0, -4) + Vector3.new(0, 2, 0)
+	char:PivotTo(dest)
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	return true
+end
+
 ---------------------------------------------------------------------
 -- PRIVATE / SOLO SERVER + AUTO-RELOAD ON TELEPORT  (fixed & retried)
 ---------------------------------------------------------------------
@@ -666,7 +678,6 @@ local function QueueSelfOnTeleport()
 	return pcall(q, code)
 end
 
--- tries syn.request -> game:HttpGet -> HttpService:GetAsync
 local function HttpGetAny(url)
 	local body
 	local req = GetHttpRequest()
@@ -699,7 +710,6 @@ local function FetchServers(cursor, limit)
 	return nil
 end
 
--- walks up to 6 pages, skips reserved/full/own server, sorts emptiest first
 local function CollectServers()
 	local cursor, pages = "", 0
 	local out, seen = {}, {}
@@ -765,7 +775,6 @@ local function HopToSoloServer()
 			task.delay(delay or 15, function() hopping = false end)
 		end
 
-		-- try the emptiest servers one by one, retrying on teleport failure
 		local attempts = 0
 		while attempts < 4 do
 			attempts = attempts + 1
@@ -780,7 +789,6 @@ local function HopToSoloServer()
 				end)
 			end
 			if not ok then
-				-- nothing usable in the list: plain teleport as a last resort
 				if attempts >= math.max(1, #list) then
 					ok = pcall(function()
 						TeleportService:Teleport(game.PlaceId, Player, { src = "polo-solo-hop" })
@@ -796,14 +804,13 @@ local function HopToSoloServer()
 					waited = waited + 0.25
 				end
 				if not failed then
-					done(15) -- teleport is on its way
+					done(15)
 					return
 				end
 				task.wait(0.6)
 			end
 		end
 
-		-- final fallback
 		QueueSelfOnTeleport()
 		pcall(function()
 			TeleportService:Teleport(game.PlaceId, Player, { src = "polo-solo-hop" })
@@ -893,7 +900,6 @@ local Main = New("Frame", {
 }, Gui)
 Corner(Main, 22)
 
--- Rounded rainbow backing frame (prevents sharp/square border artifacts)
 local RainbowBack = New("Frame", {
 	Name = "RainbowBack",
 	Size = UDim2.new(1, 6, 1, 6),
@@ -937,7 +943,6 @@ local Inner = New("Frame", {
 Corner(Inner, 19)
 Stroke(Inner, "line", 1, 0.90)
 
--- design backdrop (stars / aurora / sunset / grid) sits behind everything
 decoFrame = New("Frame", {
 	Name = "DesignDeco",
 	Size = UDim2.fromScale(1, 1),
@@ -945,7 +950,6 @@ decoFrame = New("Frame", {
 	BorderSizePixel = 0,
 }, Inner)
 
--- Floating / Minimized iOS Glass button
 local Mini = New("TextButton", {
 	Name = "BYPOLO_MINI",
 	Size = UDim2.fromOffset(218, 46),
@@ -976,7 +980,7 @@ do
 		end
 	end)
 	Track(UIS.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
 			local d = input.Position - dragStart
 			Mini.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
@@ -999,7 +1003,7 @@ Track(RunService.RenderStepped:Connect(function(dt)
 	end
 end))
 
--- title bar (transparent so Inner's rounded corners show cleanly)
+-- title bar
 local TitleBar = New("Frame", {
 	Size = UDim2.new(1, 0, 0, 56), BackgroundTransparency = 1, BorderSizePixel = 0,
 }, Inner)
@@ -1036,6 +1040,7 @@ New("TextLabel", {
 OnAccent(function(c)
 	Logo.BackgroundColor3 = c
 	LogoStroke.Color = c:Lerp(Color3.new(1, 1, 1), 0.3)
+	TitleLabel.TextColor3 = Theme.text
 end)
 
 local function TitleBtn(text, offsetX)
@@ -1053,19 +1058,6 @@ local function TitleBtn(text, offsetX)
 end
 local MinBtn = TitleBtn("–", -94)
 local CloseBtn = TitleBtn("✕", -52)
-
-PaintBorder = function()
-	if not MainStroke then return end
-	if rainbowOn then
-		MainStroke.Color = Theme.line
-		MiniStroke.Color = Color3.new(1, 1, 1)
-		MiniStroke.Transparency = 0
-	else
-		MainStroke.Color = Theme.off
-		MiniStroke.Color = Theme.off
-		MiniStroke.Transparency = 1
-	end
-end
 
 -- sidebar
 local SIDE_W = 228
@@ -1088,10 +1080,9 @@ New("TextLabel", {
 }, SearchFrame)
 local SearchBox = New("TextBox", {
 	Size = UDim2.new(1, -44, 1, 0), Position = UDim2.fromOffset(36, 0), BackgroundTransparency = 1,
-	PlaceholderText = "Search", Text = "",
-	Font = Enum.Font.Gotham, TextSize = 14, ClearTextOnFocus = false,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	__theme = { TextColor3 = "text", PlaceholderColor3 = "mute" },
+	PlaceholderText = "Search", Text = "", Font = Enum.Font.Gotham, TextSize = 14,
+	ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left,
+	__theme = { PlaceholderColor3 = "mute", TextColor3 = "text" },
 }, SearchFrame)
 
 local NavScroll = New("ScrollingFrame", {
@@ -1116,258 +1107,13 @@ New("UIPadding", {
 }, Content)
 
 ---------------------------------------------------------------------
--- DESIGN BACKDROP BUILDER (one per design)
----------------------------------------------------------------------
-BuildDeco = function(kind)
-	decoKind = kind or "sheen"
-	table.clear(decoUpdaters)
-	if not decoFrame then return end
-	for _, c in ipairs(decoFrame:GetChildren()) do
-		c:Destroy()
-	end
-
-	if decoKind == "stars" then
-		local neb1 = New("Frame", {
-			Size = UDim2.fromScale(1.3, 0.85),
-			Position = UDim2.fromScale(-0.12, -0.12),
-			BackgroundColor3 = Color3.fromRGB(120, 60, 220),
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-			Rotation = -8,
-		}, decoFrame)
-		Corner(neb1, 300)
-		New("UIGradient", {
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 170)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 90, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(60, 70, 230)),
-			}),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.7),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, neb1)
-
-		local neb2 = New("Frame", {
-			Size = UDim2.fromScale(1.1, 0.7),
-			Position = UDim2.fromScale(0.2, 0.5),
-			BackgroundColor3 = Theme.accent,
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-			Rotation = 6,
-		}, decoFrame)
-		Corner(neb2, 300)
-		New("UIGradient", {
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.5, 0.76),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, neb2)
-
-		local stars = {}
-		for i = 1, 110 do
-			local sz = math.random(1, 3)
-			local f = New("Frame", {
-				Size = UDim2.fromOffset(sz, sz),
-				Position = UDim2.fromScale(math.random(), math.random()),
-				BackgroundColor3 = (i % 7 == 0) and Theme.accent or Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.4,
-				BorderSizePixel = 0,
-			}, decoFrame)
-			Corner(f, sz)
-			table.insert(stars, {
-				f = f,
-				base = 0.2 + math.random() * 0.45,
-				amp = 0.2 + math.random() * 0.35,
-				ph = math.random() * 6.28,
-				sp = 0.5 + math.random() * 1.8,
-			})
-		end
-		table.insert(decoUpdaters, function(t)
-			for _, s in ipairs(stars) do
-				if s.f.Parent then
-					s.f.BackgroundTransparency = math.clamp(s.base + math.sin(t * s.sp + s.ph) * s.amp, 0.05, 1)
-				end
-			end
-			neb1.Rotation = -8 + math.sin(t * 0.25) * 5
-			neb2.Rotation = 6 + math.cos(t * 0.2) * 5
-		end)
-
-	elseif decoKind == "aurora" then
-		local cols = {
-			Color3.fromRGB(0, 255, 185),
-			Color3.fromRGB(0, 200, 255),
-			Color3.fromRGB(165, 95, 255),
-		}
-		local bands = {}
-		for i = 1, 3 do
-			local y = 0.06 + i * 0.2
-			local b = New("Frame", {
-				Size = UDim2.new(1.4, 0, 0.26, 0),
-				Position = UDim2.fromScale(-0.2, y),
-				BackgroundColor3 = cols[i],
-				BackgroundTransparency = 0,
-				BorderSizePixel = 0,
-				Rotation = -5 + i * 4,
-			}, decoFrame)
-			Corner(b, 80)
-			New("UIGradient", {
-				Rotation = 90,
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 1),
-					NumberSequenceKeypoint.new(0.5, 0.72),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-			}, b)
-			table.insert(bands, { f = b, y = y, ph = i * 1.7 })
-		end
-		local dots = {}
-		for i = 1, 40 do
-			local sz = math.random(1, 2)
-			local f = New("Frame", {
-				Size = UDim2.fromOffset(sz, sz),
-				Position = UDim2.fromScale(math.random(), math.random()),
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BackgroundTransparency = 0.5,
-				BorderSizePixel = 0,
-			}, decoFrame)
-			Corner(f, sz)
-			table.insert(dots, { f = f, ph = math.random() * 6.28 })
-		end
-		table.insert(decoUpdaters, function(t)
-			for _, bd in ipairs(bands) do
-				if bd.f.Parent then
-					bd.f.Position = UDim2.fromScale(-0.2, bd.y + math.sin(t * 0.35 + bd.ph) * 0.03)
-				end
-			end
-			for _, d in ipairs(dots) do
-				if d.f.Parent then
-					d.f.BackgroundTransparency = 0.35 + 0.4 * (0.5 + 0.5 * math.sin(t * 1.2 + d.ph))
-				end
-			end
-		end)
-
-	elseif decoKind == "sunset" then
-		local glow = New("Frame", {
-			Size = UDim2.new(1.5, 0, 0.75, 0),
-			Position = UDim2.fromScale(-0.25, 0.5),
-			BackgroundColor3 = Color3.fromRGB(255, 110, 60),
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-		}, decoFrame)
-		Corner(glow, 260)
-		New("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 130)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 170, 80)),
-			}),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(1, 0.5),
-			}),
-		}, glow)
-
-		local sun = New("Frame", {
-			Size = UDim2.fromOffset(150, 150),
-			Position = UDim2.fromScale(0.7, 0.72),
-			BackgroundColor3 = Color3.fromRGB(255, 205, 120),
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-		}, decoFrame)
-		Corner(sun, 75)
-		New("UIGradient", {
-			Rotation = 90,
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.4),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, sun)
-
-		for i = 1, 14 do
-			local y = 0.62 + (i / 14) * 0.38
-			New("Frame", {
-				Size = UDim2.new(1.2, 0, 0, 1),
-				Position = UDim2.fromScale(-0.1, y),
-				BackgroundColor3 = Color3.fromRGB(255, 190, 130),
-				BackgroundTransparency = 0.86 - (i / 14) * 0.1,
-				BorderSizePixel = 0,
-			}, decoFrame)
-		end
-		table.insert(decoUpdaters, function(t)
-			if sun.Parent then
-				sun.Position = UDim2.fromScale(0.7, 0.72 + math.sin(t * 0.5) * 0.02)
-			end
-		end)
-
-	elseif decoKind == "grid" then
-		local lineC = Theme.accent
-		for i = 0, 15 do
-			New("Frame", {
-				Size = UDim2.new(0, 1, 1, 0),
-				Position = UDim2.fromScale(i / 15, 0),
-				BackgroundColor3 = lineC,
-				BackgroundTransparency = 0.9,
-				BorderSizePixel = 0,
-			}, decoFrame)
-		end
-		for i = 0, 9 do
-			New("Frame", {
-				Size = UDim2.new(1, 0, 0, 1),
-				Position = UDim2.fromScale(0, i / 9),
-				BackgroundColor3 = lineC,
-				BackgroundTransparency = 0.9,
-				BorderSizePixel = 0,
-			}, decoFrame)
-		end
-		local scan = New("Frame", {
-			Size = UDim2.new(1, 0, 0, 2),
-			Position = UDim2.fromScale(0, 0),
-			BackgroundColor3 = lineC,
-			BackgroundTransparency = 0.7,
-			BorderSizePixel = 0,
-		}, decoFrame)
-		table.insert(decoUpdaters, function(t)
-			if scan.Parent then
-				scan.Position = UDim2.fromScale(0, (t * 0.1) % 1)
-			end
-		end)
-
-	else -- "sheen": subtle diagonal glow
-		local sh = New("Frame", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0,
-			BorderSizePixel = 0,
-		}, decoFrame)
-		New("UIGradient", {
-			Rotation = 60,
-			Color = ColorSequence.new(Theme.accent),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.92),
-				NumberSequenceKeypoint.new(0.55, 0.97),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, sh)
-	end
-end
-
-local decoClock = 0
-Track(RunService.RenderStepped:Connect(function(dt)
-	decoClock = decoClock + dt
-	if not Main.Visible then return end
-	for _, fn in ipairs(decoUpdaters) do
-		fn(decoClock)
-	end
-end))
-
----------------------------------------------------------------------
--- UI BUILDERS (IOS GLASS CARDS & SAFE RIGHT PADDING)
+-- UI BUILDERS
 ---------------------------------------------------------------------
 local Pages, NavItems, NavGroups = {}, {}, {}
 local selectedPage
 local navOrder = 0
+local listOrder = 0
+local rowOrder = 0
 
 local function CreatePage(id)
 	local p = New("Frame", {
@@ -1379,28 +1125,26 @@ local function CreatePage(id)
 	return p
 end
 
-local listOrder = 0
 local function CreateList(page)
-	listOrder = listOrder + 1
+	listOrder += 1
 	local l = New("Frame", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 0.45, LayoutOrder = listOrder,
-		ClipsDescendants = true,
+		BackgroundTransparency = 0.45, BorderSizePixel = 0,
+		ClipsDescendants = true, LayoutOrder = listOrder,
 		__theme = { BackgroundColor3 = "row" },
 	}, page)
+	Corner(l, 18)
+	Stroke(l, "line", 1, 0.86)
 	New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, l)
 	return l
 end
 
-local rowOrder = 0
 local function CreateRow(list, title, desc, clickable, rightW)
 	rightW = rightW or 210
-	rowOrder = rowOrder + 1
+	rowOrder += 1
 	local r = New(clickable and "TextButton" or "Frame", {
-		Size = UDim2.new(1, 0, 0, 68),
-		BackgroundTransparency = 0.25,
-		BorderSizePixel = 0,
-		LayoutOrder = rowOrder,
+		Size = UDim2.new(1, 0, 0, 68), BackgroundTransparency = 0.25,
+		BorderSizePixel = 0, LayoutOrder = rowOrder,
 		__theme = { BackgroundColor3 = "row" },
 	}, list)
 	if clickable then
@@ -1422,24 +1166,25 @@ local function CreateRow(list, title, desc, clickable, rightW)
 	if #list:GetChildren() > 3 then
 		New("Frame", {
 			Size = UDim2.new(1, -36, 0, 1), Position = UDim2.fromOffset(18, 0),
-			BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 2,
+			BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 2,
+			__theme = { BackgroundColor3 = "line" },
 		}, r)
 	end
 	return r
 end
 
-local function Hover(r, key)
+local function Hover(r)
 	r.MouseEnter:Connect(function()
 		TweenService:Create(r, TweenInfo.new(0.14), { BackgroundColor3 = Theme.rowHover, BackgroundTransparency = 0.15 }):Play()
 	end)
 	r.MouseLeave:Connect(function()
-		TweenService:Create(r, TweenInfo.new(0.14), { BackgroundColor3 = Theme[key], BackgroundTransparency = 0.25 }):Play()
+		TweenService:Create(r, TweenInfo.new(0.14), { BackgroundColor3 = Theme.row, BackgroundTransparency = 0.25 }):Play()
 	end)
 end
 
 local function ToggleRow(list, title, desc, onChange)
 	local r = CreateRow(list, title, desc, true, 120)
-	Hover(r, "row")
+	Hover(r)
 	local track = New("Frame", {
 		Size = UDim2.fromOffset(48, 26), Position = UDim2.new(1, -74, 0.5, -13),
 		BackgroundTransparency = 0.15, BorderSizePixel = 0,
@@ -1471,7 +1216,7 @@ end
 local function BindHold(btn, fn)
 	local holdId = 0
 	btn.MouseButton1Down:Connect(function()
-		holdId = holdId + 1
+		holdId += 1
 		local my = holdId
 		fn()
 		task.delay(0.4, function()
@@ -1481,7 +1226,7 @@ local function BindHold(btn, fn)
 			end
 		end)
 	end)
-	local function stop() holdId = holdId + 1 end
+	local function stop() holdId += 1 end
 	btn.MouseButton1Up:Connect(stop)
 	btn.MouseLeave:Connect(stop)
 end
@@ -1559,7 +1304,7 @@ local function ActionRow(list, title, desc, onClick, primary)
 		r.MouseEnter:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.02 }):Play() end)
 		r.MouseLeave:Connect(function() TweenService:Create(r, TweenInfo.new(0.12), { BackgroundTransparency = 0.12 }):Play() end)
 	else
-		Hover(r, "row")
+		Hover(r)
 	end
 	r.MouseButton1Click:Connect(onClick)
 	return wrap
@@ -1568,6 +1313,8 @@ end
 ---------------------------------------------------------------------
 -- NAVIGATION
 ---------------------------------------------------------------------
+local RefreshPlayersList -- forward declaration
+
 local function Switch(id)
 	selectedPage = id
 	for pid, page in pairs(Pages) do page.Visible = (pid == id) end
@@ -1578,10 +1325,13 @@ local function Switch(id)
 		info.Button.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
 	end
 	Content.CanvasPosition = Vector2.zero
+	if id == "players" and RefreshPlayersList then
+		RefreshPlayersList()
+	end
 end
 
 local function AddGroup(name)
-	navOrder = navOrder + 1
+	navOrder += 1
 	local header = New("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = name,
 		Font = Enum.Font.Gotham, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = navOrder,
@@ -1594,7 +1344,7 @@ local function AddGroup(name)
 end
 
 local function AddNav(group, id, icon, name, keywords)
-	navOrder = navOrder + 1
+	navOrder += 1
 	local b = New("TextButton", {
 		Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1,
 		AutoButtonColor = false, Text = icon .. "   " .. name,
@@ -1616,15 +1366,15 @@ local function AddNav(group, id, icon, name, keywords)
 end
 
 local gPlayer = AddGroup("Player")
-local gShooter = AddGroup("Shooters")
 local gWorld = AddGroup("World")
 local gHub = AddGroup("Hub")
 AddNav(gPlayer, "move", "⚡", "Movement", "speed jump sprint noclip walk run")
 AddNav(gPlayer, "fly", "🕊️", "Flight", "fly flight air")
 AddNav(gPlayer, "safe", "🛡️", "Survival", "god mode health heal")
-AddNav(gShooter, "shoot", "🎯", "Shooters", "aimbot aim assist fov circle esp names outline hit chance shooter")
+AddNav(gPlayer, "shoot", "🎯", "Shooters", "aimbot fov esp outline hit chance")
+AddNav(gWorld, "players", "👥", "Players", "tp teleport bring goto players list")
 AddNav(gWorld, "world", "🌌", "Travel", "warp teleport polo world return private solo server hop")
-AddNav(gHub, "look", "🎨", "Appearance", "design theme look glass galaxy aurora sunset neon rainbow")
+AddNav(gHub, "look", "🎨", "Appearance", "theme design galaxy aurora sunset neon rainbow")
 AddNav(gHub, "set", "⚙️", "Settings", "minimize exit hub close")
 
 SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -1641,292 +1391,6 @@ SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
 	end
 	if q ~= "" and first then Switch(first) end
 end)
-
----------------------------------------------------------------------
--- SHOOTERS: FOV CIRCLE, AVATAR/NAME TAGS, OUTLINE, AIM ASSIST
--- Everything here runs on the client only (camera + GUI), so it never
--- fires server remotes.
----------------------------------------------------------------------
-local FovCircle = New("Frame", {
-	Name = "POLO_FOV",
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.fromOffset(fovSize, fovSize),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	Visible = false,
-	ZIndex = 60,
-}, Gui)
-Corner(FovCircle, 999)
-Stroke(FovCircle, Color3.new(1, 1, 1), 1.6, 0.15)
-local FovFill = New("Frame", {
-	Size = UDim2.fromScale(1, 1),
-	BackgroundColor3 = Color3.new(1, 1, 1),
-	BackgroundTransparency = 0.97,
-	BorderSizePixel = 0,
-	ZIndex = 59,
-}, FovCircle)
-Corner(FovFill, 999)
-OnAccent(function(c) FovFill.BackgroundColor3 = c end)
-
-local rayParams = RaycastParams.new()
-rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.IgnoreWater = true
-
-local function IsEnemy(plr)
-	if plr == Player then return false end
-	local mt, ot = Player.Team, plr.Team
-	if mt and ot and mt ~= ot then return false end
-	return true
-end
-
-local function GetHead(plr)
-	local char = plr.Character
-	if not char then return nil, nil end
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not hum or hum.Health <= 0 then return nil, nil end
-	local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
-	return head, char
-end
-
-local function RayVisible(fromPos, targetPos, targetChar)
-	if not targetChar then return false end
-	rayParams.FilterDescendantsInstances = { Player.Character or workspace }
-	local delta = targetPos - fromPos
-	if delta.Magnitude < 1 then return true end
-	local hit = workspace:Raycast(fromPos, delta, rayParams)
-	if not hit then return true end
-	return hit.Instance ~= nil and hit.Instance:IsDescendantOf(targetChar)
-end
-
--- closest player to the crosshair that is inside the circle + visible
-local function FindTarget()
-	local cam = workspace.CurrentCamera
-	if not cam then return nil end
-	local center = Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
-	local radius = fovSize * 0.5
-	local best, bestScore = nil, math.huge
-	for _, plr in ipairs(Players:GetPlayers()) do
-		if IsEnemy(plr) then
-			local head, char = GetHead(plr)
-			if head then
-				local vp, onScreen = cam:WorldToViewportPoint(head.Position)
-				if onScreen and vp.Z > 0 then
-					local sp = Vector2.new(vp.X, vp.Y)
-					local d = (sp - center).Magnitude
-					if d <= radius and RayVisible(cam.CFrame.Position, head.Position, char) then
-						local score = d + vp.Z * 0.01
-						if score < bestScore then
-							bestScore = score
-							best = plr
-						end
-					end
-				end
-			end
-		end
-	end
-	return best
-end
-
-local function ClearEsp()
-	for _, plr in ipairs(Players:GetPlayers()) do
-		local char = plr.Character
-		if char then
-			local tag = char:FindFirstChild("POLO_TAG")
-			if tag then tag:Destroy() end
-			local hl = char:FindFirstChild("POLO_HL")
-			if hl then hl:Destroy() end
-		end
-	end
-end
-
-local function BuildTag(plr, head)
-	local bb = New("BillboardGui", {
-		Name = "POLO_TAG",
-		Size = UDim2.fromOffset(132, 58),
-		StudsOffset = Vector3.new(0, 2.4, 0),
-		AlwaysOnTop = true,
-		MaxDistance = 220,
-		LightInfluence = 0,
-		ResetOnSpawn = false,
-	}, head)
-
-	local pill = New("Frame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 0.3,
-		BorderSizePixel = 0,
-		__theme = { BackgroundColor3 = "bg" },
-	}, bb)
-	Corner(pill, 12)
-	Stroke(pill, "line", 1, 0.75)
-
-	local img = New("ImageLabel", {
-		Size = UDim2.fromOffset(42, 42),
-		Position = UDim2.fromOffset(7, 8),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Image = "",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-	}, pill)
-	Corner(img, 10)
-	New("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0.95),
-	}) }, img)
-
-	New("TextLabel", {
-		Size = UDim2.new(1, -62, 0, 17),
-		Position = UDim2.fromOffset(56, 9),
-		BackgroundTransparency = 1,
-		Text = plr.DisplayName ~= "" and plr.DisplayName or plr.Name,
-		Font = Enum.Font.GothamBold,
-		TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		__theme = { TextColor3 = "text" },
-	}, pill)
-
-	New("TextLabel", {
-		Size = UDim2.new(1, -62, 0, 14),
-		Position = UDim2.fromOffset(56, 28),
-		BackgroundTransparency = 1,
-		Text = "@" .. plr.Name,
-		Font = Enum.Font.Gotham,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		__theme = { TextColor3 = "mute" },
-	}, pill)
-
-	New("Frame", {
-		Size = UDim2.new(1, -14, 0, 3),
-		Position = UDim2.new(0, 7, 1, -7),
-		BackgroundTransparency = 0.35,
-		BorderSizePixel = 0,
-		__theme = { BackgroundColor3 = "accent" },
-	}, pill)
-
-	task.spawn(function()
-		local ok, content = pcall(function()
-			return Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
-		end)
-		if ok and type(content) == "string" and img.Parent then
-			img.Image = content
-		end
-	end)
-end
-
-local function EnsureEsp(plr)
-	if plr == Player then return end
-	local char = plr.Character
-	if not char then return end
-	local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
-	if not head then return end
-
-	local wantTag = aimOn and showNames
-	local tag = head:FindFirstChild("POLO_TAG")
-	if wantTag and not tag then
-		BuildTag(plr, head)
-	elseif not wantTag and tag then
-		tag:Destroy()
-	end
-
-	local hl = char:FindFirstChild("POLO_HL")
-	if aimOn and not hl then
-		New("Highlight", {
-			Name = "POLO_HL",
-			FillTransparency = 1,
-			OutlineColor = Color3.new(1, 1, 1),
-			OutlineTransparency = 0.15,
-			Enabled = false,
-			DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
-		}, char)
-	elseif not aimOn and hl then
-		hl:Destroy()
-	end
-end
-
--- tag / outline sync (cheap, runs a few times per second)
-local espClock = 0
-Track(RunService.Heartbeat:Connect(function(dt)
-	if not aimOn then
-		if espActive then
-			ClearEsp()
-			espActive = false
-		end
-		return
-	end
-	espClock = espClock + dt
-	if espClock < 0.4 then return end
-	espClock = 0
-	for _, plr in ipairs(Players:GetPlayers()) do
-		EnsureEsp(plr)
-	end
-	espActive = true
-end))
-
--- the aim assist itself: camera-only lerp towards a target in the circle
-Track(RunService.RenderStepped:Connect(function(dt)
-	if not aimOn then return end
-	local cam = workspace.CurrentCamera
-	if not cam or typing() then return end
-
-	local target = FindTarget()
-
-	for _, plr in ipairs(Players:GetPlayers()) do
-		local char = plr.Character
-		local hl = char and char:FindFirstChild("POLO_HL")
-		if hl then
-			hl.Enabled = boxOutline and plr == target
-		end
-	end
-
-	if not target then
-		lockOn = false
-		return
-	end
-
-	local now = os.clock()
-	if not lockOn or now >= lockUntil then
-		lockOn = (math.random(100) <= hitChance)
-		lockUntil = now + 0.35
-	end
-	if not lockOn then return end
-
-	local head = GetHead(target)
-	if not head then return end
-
-	local desired = CFrame.lookAt(cam.CFrame.Position, head.Position)
-	cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 14, 0, 1))
-end))
-
-local function SetAimbot(v)
-	aimOn = v and true or false
-	FovCircle.Visible = aimOn
-	if not aimOn then
-		lockOn = false
-		if espActive then
-			ClearEsp()
-			espActive = false
-		end
-	end
-end
-
-local function SetFov(px)
-	fovSize = math.clamp(math.floor(px), 80, 700)
-	FovCircle.Size = UDim2.fromOffset(fovSize, fovSize)
-end
-
-local function SetShowNames(v)
-	showNames = v and true or false
-end
-
-local function SetBox(v)
-	boxOutline = v and true or false
-end
-
-local function SetHit(v)
-	hitChance = math.clamp(math.floor(v), 5, 100)
-end
 
 ---------------------------------------------------------------------
 -- PAGES
@@ -1986,31 +1450,89 @@ ui.god = ToggleRow(lSafe, "God mode", "Heals you whenever you take damage. Clien
 	SetGod(v)
 end)
 
--- SHOOTERS PAGE (English only)
 local pShoot = CreatePage("shoot")
 local lShoot = CreateList(pShoot)
-ui.aim = ToggleRow(lShoot, "Aimbot", "Locks onto players inside the circle. Camera only - no server calls.", function(v)
-	SetAimbot(v)
+ui.aim = ToggleRow(lShoot, "Aimbot FOV", "Camera-only FOV circle & soft assist.", function(v)
+	aimOn = v
 	ui.aim.Set(v)
-	if lShootSub then lShootSub.Visible = v end
 end)
-
-lShootSub = CreateList(pShoot)
-lShootSub.Visible = false
-ui.fov = StepperRow(lShootSub, "Circle size", "Diameter of the aim circle on screen.",
-	function() return fovSize .. " px" end,
-	function(d) SetFov(fovSize + d * 20) end)
-ui.names = ToggleRow(lShootSub, "Show names", "Avatar + name tag above every player.", function(v)
-	SetShowNames(v)
+ui.fov = StepperRow(lShoot, "FOV radius", "Size of the aim circle in pixels.",
+	function() return tostring(fovSize) end,
+	function(d) fovSize = math.clamp(fovSize + d * 30, 80, 600) end)
+ui.hit = StepperRow(lShoot, "Hit chance", "Assist strength percentage.",
+	function() return tostring(hitChance) .. "%" end,
+	function(d) hitChance = math.clamp(hitChance + d * 5, 10, 100) end)
+ui.names = ToggleRow(lShoot, "Name tags", "Show player names & avatars above targets.", function(v)
+	showNames = v
 	ui.names.Set(v)
 end)
-ui.box = ToggleRow(lShootSub, "Target outline", "Outlines the player you are locked onto.", function(v)
-	SetBox(v)
-	ui.box.Set(v)
+ui.outline = ToggleRow(lShoot, "Target outline", "Highlight targets inside the FOV.", function(v)
+	boxOutline = v
+	ui.outline.Set(v)
 end)
-ui.hitchance = StepperRow(lShootSub, "Hit chance", "Percent chance to lock onto the target.",
-	function() return hitChance .. "%" end,
-	function(d) SetHit(hitChance + d * 5) end)
+lShootSub = lShoot
+
+-- Players TP page
+local pPlayers = CreatePage("players")
+local lPlayersTop = CreateList(pPlayers)
+local playersStatusRow = CreateRow(lPlayersTop, "Server players", "Tap TP to teleport to any player. Return spot is saved.", false, 40)
+ActionRow(lPlayersTop, "Refresh players", "Update the list of players in this server.", function()
+	RefreshPlayersList()
+end, false)
+local lPlayersList = CreateList(pPlayers)
+
+local function BuildPlayerRow(targetPlr)
+	local r = CreateRow(lPlayersList, targetPlr.DisplayName, "@" .. targetPlr.Name, false, 110)
+	local tpBtn = New("TextButton", {
+		Size = UDim2.fromOffset(74, 34),
+		Position = UDim2.new(1, -94, 0.5, -17),
+		BackgroundTransparency = 0.12,
+		AutoButtonColor = false,
+		Text = "TP",
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		__theme = { TextColor3 = "text" },
+	}, r)
+	Corner(tpBtn, 12)
+	Stroke(tpBtn, "line", 1, 0.82)
+	OnAccent(function(c) tpBtn.BackgroundColor3 = c end)
+	tpBtn.MouseButton1Click:Connect(function()
+		local ok = TeleportToPlayer(targetPlr)
+		playersStatusRow.Desc.Text = ok
+			and ("Teleported to " .. targetPlr.Name .. ".")
+			or ("Could not TP to " .. targetPlr.Name .. " (character not ready).")
+	end)
+end
+
+RefreshPlayersList = function()
+	for _, child in ipairs(lPlayersList:GetChildren()) do
+		if child:IsA("GuiObject") and child.Name ~= "UIStroke" and child.Name ~= "UIListLayout" then
+			child:Destroy()
+		end
+	end
+	local others = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= Player then
+			table.insert(others, plr)
+		end
+	end
+	table.sort(others, function(a, b)
+		return string.lower(a.Name) < string.lower(b.Name)
+	end)
+	playersStatusRow.Desc.Text = #others > 0
+		and (tostring(#others) .. " other player(s) in server. Return spot is saved.")
+		or "No other players in this server right now."
+	for _, plr in ipairs(others) do
+		BuildPlayerRow(plr)
+	end
+end
+
+Track(Players.PlayerAdded:Connect(function()
+	if selectedPage == "players" then RefreshPlayersList() end
+end))
+Track(Players.PlayerRemoving:Connect(function()
+	if selectedPage == "players" then task.delay(0.1, RefreshPlayersList) end
+end))
 
 local pWorld = CreatePage("world")
 local lWorld = CreateList(pWorld)
@@ -2026,52 +1548,41 @@ ui.allowOthers = ToggleRow(lServer, "Allow others", "When on, stops auto-hopping
 end)
 ActionRow(lServer, "Hop to solo server", "Find the lowest-population public server & auto-reload.", function()
 	HopToSoloServer()
-	task.delay(0.6, UpdatePrivateDesc)
+	UpdatePrivateDesc()
 end, false)
 
--- APPEARANCE: switch DESIGNS instead of picking colors
 local pLook = CreatePage("look")
 local lLook = CreateList(pLook)
-local designRow = CreateRow(lLook, "Design", "Current: Midnight Glass. Tap a swatch to switch (5 designs).", false, 240)
-ui.designRow = designRow
-local swHolder = New("Frame", {
-	Size = UDim2.fromOffset(182, 32), Position = UDim2.new(1, -206, 0.5, -16), BackgroundTransparency = 1,
-}, designRow)
-New("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
-	VerticalAlignment = Enum.VerticalAlignment.Center, HorizontalAlignment = Enum.HorizontalAlignment.Right,
-}, swHolder)
-
 designBtns = {}
-for i, th in ipairs(Themes) do
-	local b = New("TextButton", {
-		Size = UDim2.fromOffset(26, 26),
-		BackgroundColor3 = th.bg,
-		BackgroundTransparency = 0,
-		AutoButtonColor = false,
-		Text = "",
-		LayoutOrder = i,
-	}, swHolder)
-	Corner(b, 13)
-	New("Frame", {
-		Size = UDim2.fromOffset(12, 12),
-		Position = UDim2.fromOffset(7, 7),
-		BackgroundColor3 = th.accent,
-		BorderSizePixel = 0,
-	}, b)
-	local st = Stroke(b, Color3.new(1, 1, 1), 2, (i == themeIdx) and 0 or 1)
+for i, t in ipairs(Themes) do
+	local row = CreateRow(lLook, t.name, "Switch hub theme to " .. t.name .. ".", true, 90)
+	Hover(row)
+	local badge = New("Frame", {
+		Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, -44, 0.5, -11),
+		BackgroundColor3 = t.accent, BorderSizePixel = 0,
+	}, row)
+	Corner(badge, 11)
+	local st = Stroke(badge, Color3.new(1, 1, 1), 2, i == themeIdx and 0 or 1)
 	designBtns[i] = st
-	b.MouseButton1Click:Connect(function()
-		ApplyTheme(i)
+	row.MouseButton1Click:Connect(function()
+		themeIdx = i
+		Theme = Themes[i]
+		ApplyTheme()
 	end)
 end
-
 ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
 	rainbowOn = v
 	RainbowBack.Visible = v
 	RainbowBackGrad.Enabled = v
 	MiniGradient.Enabled = v
-	PaintBorder()
+	MiniStroke.Transparency = v and 0 or 1
+	if not v then
+		MainStroke.Color = Theme.off
+		MiniStroke.Color = Theme.off
+	else
+		MainStroke.Color = Theme.line
+		MiniStroke.Color = Color3.new(1, 1, 1)
+	end
 	ui.rainbow.Set(v)
 end)
 
@@ -2089,7 +1600,6 @@ end
 local function ExitHub()
 	StopFly()
 	StopNoclip()
-	SetAimbot(false)
 	privateMode = false
 	envStore.POLO_PRIVATE_ON = false
 	if privateConn then privateConn:Disconnect(); privateConn = nil end
@@ -2111,12 +1621,87 @@ local function ExitHub()
 	Gui:Destroy()
 end
 
-ActionRow(lSet, "Minimize hub", "Hide window to the floating button.", MinimizeHub, false)
+ActionRow(lSet, "Minimize hub", "Hide window to the floating bar.", MinimizeHub, false)
 ActionRow(lSet, "Exit hub", "Clean up everything and remove the UI.", ExitHub, false)
 
 MinBtn.MouseButton1Click:Connect(MinimizeHub)
 CloseBtn.MouseButton1Click:Connect(MinimizeHub)
 Mini.MouseButton1Click:Connect(RestoreHub)
+
+---------------------------------------------------------------------
+-- DESIGN BACKDROP BUILDER & THEME APPLIER
+---------------------------------------------------------------------
+BuildDeco = function(kind)
+	decoKind = kind
+	table.clear(decoUpdaters)
+	for _, ch in ipairs(decoFrame:GetChildren()) do ch:Destroy() end
+	if kind == "sheen" then
+		AddGlassSheen(decoFrame, 0.84, 1)
+	elseif kind == "stars" then
+		local rng = Random.new(889911)
+		for _ = 1, 28 do
+			local d = New("Frame", {
+				Size = UDim2.fromOffset(rng:NextInteger(2, 4), rng:NextInteger(2, 4)),
+				Position = UDim2.fromScale(rng:NextNumber(0.02, 0.98), rng:NextNumber(0.02, 0.98)),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BackgroundTransparency = rng:NextNumber(0.25, 0.75),
+				BorderSizePixel = 0,
+			}, decoFrame)
+			Corner(d, 2)
+		end
+	elseif kind == "aurora" then
+		local band = New("Frame", {
+			Size = UDim2.new(1.4, 0, 0.45, 0),
+			Position = UDim2.fromScale(-0.2, -0.05),
+			BackgroundColor3 = Theme.accent,
+			BackgroundTransparency = 0.82,
+			BorderSizePixel = 0,
+		}, decoFrame)
+		table.insert(decoUpdaters, function(t) band.BackgroundColor3 = t.accent end)
+	elseif kind == "sunset" then
+		local glow = New("Frame", {
+			Size = UDim2.new(1.2, 0, 0.55, 0),
+			Position = UDim2.fromScale(-0.1, 0.55),
+			BackgroundColor3 = Theme.accent,
+			BackgroundTransparency = 0.84,
+			BorderSizePixel = 0,
+		}, decoFrame)
+		table.insert(decoUpdaters, function(t) glow.BackgroundColor3 = t.accent end)
+	elseif kind == "grid" then
+		for x = 0.1, 0.9, 0.1 do
+			New("Frame", {
+				Size = UDim2.new(0, 1, 1, 0), Position = UDim2.fromScale(x, 0),
+				BackgroundColor3 = Theme.accent, BackgroundTransparency = 0.92, BorderSizePixel = 0,
+			}, decoFrame)
+		end
+	end
+end
+
+PaintBorder = function()
+	if not rainbowOn then
+		MainStroke.Color = Theme.off
+		MiniStroke.Color = Theme.off
+	else
+		MainStroke.Color = Theme.line
+		MiniStroke.Color = Color3.new(1, 1, 1)
+	end
+end
+
+ApplyTheme = function()
+	for _, b in ipairs(themeBindings) do
+		pcall(function() b.obj[b.prop] = Theme[b.key] end)
+	end
+	SetAccent(Theme.accent)
+	BuildDeco(Theme.deco)
+	for _, fn in ipairs(decoUpdaters) do fn(Theme) end
+	if designBtns then
+		for i, st in ipairs(designBtns) do
+			st.Transparency = (i == themeIdx) and 0 or 1
+		end
+	end
+	PaintBorder()
+	if selectedPage then Switch(selectedPage) end
+end
 
 Track(UIS.InputBegan:Connect(function(input, processed)
 	if processed then return end
@@ -2135,47 +1720,15 @@ Track(UIS.InputEnded:Connect(function(input)
 	end
 end))
 
----------------------------------------------------------------------
--- DESIGN SWITCHER
----------------------------------------------------------------------
-ApplyTheme = function(i)
-	if type(i) ~= "number" or i < 1 or i > #Themes then return end
-	themeIdx = i
-	Theme = Themes[i]
-
-	for _, b in ipairs(themeBindings) do
-		pcall(function() b.obj[b.prop] = Theme[b.key] end)
-	end
-
-	if PaintBorder then PaintBorder() end
-	SetAccent(Theme.accent)
-	if BuildDeco then BuildDeco(Theme.deco) end
-
-	if designBtns then
-		for j, st in ipairs(designBtns) do
-			st.Transparency = (j == themeIdx) and 0 or 1
-		end
-	end
-	if ui.designRow then
-		ui.designRow.Desc.Text = "Current: " .. Theme.name .. ". Tap a swatch to switch (5 designs)."
-	end
-end
-
----------------------------------------------------------------------
--- INIT
----------------------------------------------------------------------
-BuildDeco(Theme.deco)
-
+ApplyTheme()
 ui.rainbow.Set(true)
-PaintBorder()
-
+ui.names.Set(true)
+ui.outline.Set(true)
 if privateMode then
 	SetPrivateMode(true)
 else
 	UpdatePrivateDesc()
 end
-
 SyncGodUI()
-ApplyTheme(themeIdx)
 Switch("move")
-print("By Ori889911 And Polo HUB V5.0 LOADED!")
+print("BY POLO HUB V5.0 LOADED!")
