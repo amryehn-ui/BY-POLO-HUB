@@ -858,18 +858,18 @@ end)
 
 local function TitleBtn(text, offsetX)
 	local b = New("TextButton", {
-		Size = UDim2.fromOffset(36, 36), Position = UDim2.new(1, offsetX, 0.5, -18),
-		BackgroundColor3 = ROW, BackgroundTransparency = 0.55, AutoButtonColor = false,
-		Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 16,
+		Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, offsetX, 0.5, -15),
+		BackgroundColor3 = ROW, BackgroundTransparency = 0.62, AutoButtonColor = false,
+		Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 15,
 	}, TitleBar)
-	Corner(b, 18)
-	Stroke(b, LINE, 1, 0.86)
+	Corner(b, 10)
+	Stroke(b, LINE, 1, 0.92)
 	b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.25 }):Play() end)
-	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.55 }):Play() end)
+	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), { BackgroundTransparency = 0.62 }):Play() end)
 	return b
 end
-local MinBtn = TitleBtn("–", -104)
-local CloseBtn = TitleBtn("✕", -58)
+local MinBtn = TitleBtn("–", -94)
+local CloseBtn = TitleBtn("✕", -52)
 
 -- sidebar
 local SIDE_W = 228
@@ -1066,6 +1066,8 @@ end
 
 local function ActionRow(list, title, desc, onClick, primary)
 	local r = CreateRow(list, title, desc, true, 36)
+	Corner(r, 14)
+	Stroke(r, LINE, 1, 0.88)
 	if primary then
 		r.BackgroundTransparency = 0.12
 		r.Desc.TextColor3 = Color3.fromRGB(232, 236, 255)
