@@ -1,7 +1,8 @@
 --[[
-	BY POLO HUB V3.10.2 (Full Hub Rebuild - No Auto-Revive / No F9 Diag)
-	Warp Tunnel | BY POLO World | Moving Rainbow | Flight | Fast Run | High Jump | Noclip | God Mode
-	Created by POLO
+	BY POLO HUB V4.0
+	Flat dark UI: Movement, Flight, Survival, Travel, Appearance, Settings.
+	Run as a LocalScript (StarterPlayerScripts) or on the client.
+	RightShift hides / shows the hub.
 ]]
 
 local Players = game:GetService("Players")
@@ -13,842 +14,419 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
--- ניקוי מסכים ישנים וכפתורי AUTO-REVIVE / F9 DIAG אם נשארו
-for _, gui in ipairs(PlayerGui:GetChildren()) do
-	if gui:IsA("ScreenGui") then
-		if gui.Name == "BY_POLO_HUB" or gui.Name == "BY_POLO_FLIGHT_HUB" or gui.Name == "BY_POLO_GOD_UI" then
-			gui:Destroy()
-		else
-			for _, desc in ipairs(gui:GetDescendants()) do
-				if desc:IsA("TextButton") then
-					local txt = string.upper(desc.Text or "")
-					if string.find(txt, "AUTO-REVIVE", 1, true) or string.find(txt, "F9 DIAG", 1, true) then
-						gui:Destroy()
-						break
-					end
-				end
-			end
-		end
-	end
+local VERSION = "4.0"
+local DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY = 16, 50, 65
+local SPRINT_SPEED = 48
+local TOGGLE_KEY = Enum.KeyCode.RightShift
+
+-- cleanup of an older copy
+local old = PlayerGui:FindFirstChild("BY_POLO_HUB")
+if old then old:Destroy() end
+for _, n in ipairs({ "BY_POLO_WORLD", "BY_POLO_WARP_TUNNEL" }) do
+	local o = workspace:FindFirstChild(n)
+	if o then o:Destroy() end
 end
 
-local BADGE_IMAGE_ID = ""
+---------------------------------------------------------------------
+-- STATE
+---------------------------------------------------------------------
+local WalkSpeed, JumpPower, flySpeed = DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY
+local sprintOn, sprintHeld = false, false
+local statsManaged = false
 
 local flying = false
-local flySpeed = 65
-local keys = {}
+local flyConn, flyVel, flyOri, flyAtt, flyHum
 
-local WalkSpeed = 16
-local SprintSpeed = 48
-local sprintEnabled = false
-local sprintHeld = false
-
-local JumpPower = 50
-local noclipEnabled = false
-local rainbowEnabled = true
-local warping = false
-
-local godEnabled = false
-local serverGodConfirmed = false
-local godModeSource = "OFF"
-local godConns = {}
-local savedMaxHealth = nil
-local lastHealPing = 0
-
-local flyConn, noclipConn, rainbowConn, godRemoteConn
-local attachment, velocity, orientation, humanoid, root
+local noclipOn = false
+local noclipConn
 local savedCollide = {}
 
-local savedReturnCFrame = nil
-local poloWorldFolder = nil
-local poloSpawnCFrame = CFrame.new(0, 5000, 0)
+local godEnabled, serverGod = false, false
+local godConns = {}
+local savedMaxHealth
 
-local ThemePalette = {
-	{ Name = "Violet Pulse", Accent = Color3.fromRGB(145, 75, 255), Soft = Color3.fromRGB(44, 28, 78) },
-	{ Name = "Cyber Blue",   Accent = Color3.fromRGB(0, 170, 255),  Soft = Color3.fromRGB(18, 52, 82) },
-	{ Name = "Neon Rose",    Accent = Color3.fromRGB(255, 70, 130), Soft = Color3.fromRGB(76, 24, 54) },
-	{ Name = "Emerald Mint", Accent = Color3.fromRGB(0, 210, 150),  Soft = Color3.fromRGB(16, 66, 58) },
-	{ Name = "Amber Sunset", Accent = Color3.fromRGB(255, 160, 50), Soft = Color3.fromRGB(76, 48, 20) },
-}
+local warping = false
+local warpConn, tunnelFolder, poloWorld
+local savedReturnCFrame
+local poloSpawn = CFrame.new(0, 5000, 0)
 
-local ThemeIndex = 1
-local Accent = ThemePalette[ThemeIndex].Accent
-local Soft = ThemePalette[ThemeIndex].Soft
+local allConns = {}
+local ui = {} -- toggle / stepper handles, filled when the UI is built
 
-local Gui = Instance.new("ScreenGui")
-Gui.Name = "BY_POLO_HUB"
-Gui.ResetOnSpawn = false
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-Gui.Parent = PlayerGui
-
-local function Corner(parent, r)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r)
-	c.Parent = parent
+local function Track(c)
+	table.insert(allConns, c)
 	return c
 end
 
-local function Stroke(parent, color, thickness, transparency)
-	local s = Instance.new("UIStroke")
-	s.Color = color
-	s.Thickness = thickness or 1
-	s.Transparency = transparency or 0
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = parent
-	return s
+---------------------------------------------------------------------
+-- THEME
+---------------------------------------------------------------------
+local BG = Color3.fromRGB(22, 22, 24)
+local TITLEBG = Color3.fromRGB(16, 16, 18)
+local SIDEBG = Color3.fromRGB(27, 27, 30)
+local CONTENTBG = Color3.fromRGB(28, 28, 31)
+local ROW = Color3.fromRGB(39, 39, 43)
+local ROWHOVER = Color3.fromRGB(46, 46, 51)
+local OFFC = Color3.fromRGB(61, 61, 68)
+local LINE = Color3.fromRGB(30, 30, 35)
+local TEXT = Color3.fromRGB(244, 244, 246)
+local MUTE = Color3.fromRGB(154, 154, 165)
+
+local Accents = {
+	Color3.fromRGB(88, 101, 242),
+	Color3.fromRGB(10, 166, 255),
+	Color3.fromRGB(255, 70, 130),
+	Color3.fromRGB(0, 201, 150),
+	Color3.fromRGB(255, 154, 50),
+}
+local Accent = Accents[1]
+local accentUpdaters = {}
+
+local function OnAccent(fn)
+	table.insert(accentUpdaters, fn)
+	fn(Accent)
 end
 
-local function GetCharacterParts()
+local function SetAccent(c)
+	Accent = c
+	for _, fn in ipairs(accentUpdaters) do fn(c) end
+end
+
+---------------------------------------------------------------------
+-- HELPERS
+---------------------------------------------------------------------
+local function New(class, props, parent)
+	local o = Instance.new(class)
+	for k, v in pairs(props) do o[k] = v end
+	if parent then o.Parent = parent end
+	return o
+end
+
+local function Corner(parent, r)
+	return New("UICorner", { CornerRadius = UDim.new(0, r) }, parent)
+end
+
+local function Stroke(parent, color, thickness, transparency)
+	return New("UIStroke", {
+		Color = color,
+		Thickness = thickness or 1,
+		Transparency = transparency or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, parent)
+end
+
+local function Parts()
 	local char = Player.Character
 	if not char then return nil, nil, nil end
 	return char, char:FindFirstChildOfClass("Humanoid"), char:FindFirstChild("HumanoidRootPart")
 end
 
-local MAIN_SIZE = UDim2.fromOffset(780, 460)
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = MAIN_SIZE
-Main.Position = UDim2.new(0.5, -390, 0.5, -230)
-Main.BackgroundColor3 = Color3.fromRGB(15, 14, 24)
-Main.BorderSizePixel = 0
-Main.ClipsDescendants = true
-Main.Parent = Gui
-Corner(Main, 16)
-local MainStroke = Stroke(Main, Accent, 1.6, 0.2)
-local MainRainbow = Instance.new("UIGradient")
-MainRainbow.Enabled = false
-MainRainbow.Parent = MainStroke
-
-local Top = Instance.new("Frame")
-Top.Size = UDim2.new(1, 0, 0, 60)
-Top.BackgroundColor3 = Color3.fromRGB(22, 20, 34)
-Top.BorderSizePixel = 0
-Top.Parent = Main
-Corner(Top, 16)
-
-local TopMask = Instance.new("Frame")
-TopMask.Size = UDim2.new(1, 0, 0, 16)
-TopMask.Position = UDim2.new(0, 0, 1, -16)
-TopMask.BackgroundColor3 = Color3.fromRGB(22, 20, 34)
-TopMask.BorderSizePixel = 0
-TopMask.Parent = Top
-
-local TopLine = Instance.new("Frame")
-TopLine.Size = UDim2.new(1, 0, 0, 1)
-TopLine.Position = UDim2.new(0, 0, 1, -1)
-TopLine.BackgroundColor3 = Color3.fromRGB(45, 40, 72)
-TopLine.BorderSizePixel = 0
-TopLine.Parent = Top
-
-local Badge = Instance.new("Frame")
-Badge.Size = UDim2.fromOffset(38, 38)
-Badge.Position = UDim2.fromOffset(16, 11)
-Badge.BackgroundColor3 = Soft
-Badge.BorderSizePixel = 0
-Badge.ClipsDescendants = true
-Badge.Parent = Top
-Corner(Badge, 10)
-local BadgeStroke = Stroke(Badge, Accent, 1.3, 0.2)
-
-local BadgeImg = Instance.new("ImageLabel")
-BadgeImg.Size = UDim2.fromScale(1, 1)
-BadgeImg.BackgroundTransparency = 1
-BadgeImg.ScaleType = Enum.ScaleType.Crop
-BadgeImg.Visible = (BADGE_IMAGE_ID ~= "")
-BadgeImg.Image = (BADGE_IMAGE_ID ~= "") and ("rbxassetid://" .. BADGE_IMAGE_ID) or ""
-BadgeImg.Parent = Badge
-Corner(BadgeImg, 10)
-
-local BadgeIcon = Instance.new("TextLabel")
-BadgeIcon.Size = UDim2.fromScale(1, 1)
-BadgeIcon.BackgroundTransparency = 1
-BadgeIcon.Text = "P"
-BadgeIcon.TextColor3 = Accent
-BadgeIcon.Font = Enum.Font.GothamBlack
-BadgeIcon.TextSize = 18
-BadgeIcon.Visible = (BADGE_IMAGE_ID == "")
-BadgeIcon.Parent = Badge
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.fromOffset(180, 24)
-Title.Position = UDim2.fromOffset(64, 9)
-Title.BackgroundTransparency = 1
-Title.Text = "BY POLO"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.Font = Enum.Font.GothamBlack
-Title.TextSize = 19
-Title.TextXAlignment = Enum.TextXAlignment.Left
-Title.Parent = Top
-
-local Sub = Instance.new("TextLabel")
-Sub.Size = UDim2.fromOffset(220, 16)
-Sub.Position = UDim2.fromOffset(65, 34)
-Sub.BackgroundTransparency = 1
-Sub.Text = "PREMIUM HUB  •  VERSION 3.10.2"
-Sub.TextColor3 = Accent
-Sub.Font = Enum.Font.GothamBold
-Sub.TextSize = 10
-Sub.TextXAlignment = Enum.TextXAlignment.Left
-Sub.Parent = Top
-
-local SearchBox = Instance.new("TextBox")
-SearchBox.Size = UDim2.fromOffset(185, 34)
-SearchBox.Position = UDim2.new(0.5, -55, 0.5, -17)
-SearchBox.BackgroundColor3 = Color3.fromRGB(30, 27, 46)
-SearchBox.PlaceholderText = "Jump to tab..."
-SearchBox.PlaceholderColor3 = Color3.fromRGB(145, 140, 175)
-SearchBox.Text = ""
-SearchBox.TextColor3 = Color3.new(1, 1, 1)
-SearchBox.Font = Enum.Font.Gotham
-SearchBox.TextSize = 12
-SearchBox.ClearTextOnFocus = false
-SearchBox.Parent = Top
-Corner(SearchBox, 10)
-Stroke(SearchBox, Color3.fromRGB(58, 52, 90), 1, 0.35)
-
-local function MakeTopBtn(text, offsetX, bg, fg, strokeColor)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.fromOffset(34, 34)
-	b.Position = UDim2.new(1, offsetX, 0.5, -17)
-	b.BackgroundColor3 = bg
-	b.Text = text
-	b.TextColor3 = fg
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 14
-	b.AutoButtonColor = false
-	b.Parent = Top
-	Corner(b, 10)
-	if strokeColor then Stroke(b, strokeColor, 1, 0.35) end
-	return b
+local function setUI(name, value)
+	local o = ui[name]
+	if o and o.Set then o.Set(value) end
 end
 
-local QuickThemeBtn = Instance.new("TextButton")
-QuickThemeBtn.Size = UDim2.fromOffset(102, 34)
-QuickThemeBtn.Position = UDim2.new(1, -206, 0.5, -17)
-QuickThemeBtn.BackgroundColor3 = Soft
-QuickThemeBtn.Text = "✦ Theme"
-QuickThemeBtn.TextColor3 = Color3.new(1, 1, 1)
-QuickThemeBtn.Font = Enum.Font.GothamBold
-QuickThemeBtn.TextSize = 12
-QuickThemeBtn.AutoButtonColor = false
-QuickThemeBtn.Parent = Top
-Corner(QuickThemeBtn, 10)
-local QuickStroke = Stroke(QuickThemeBtn, Accent, 1.2, 0.25)
-
-local MiniTop = MakeTopBtn("—", -90, Color3.fromRGB(32, 29, 48), Color3.fromRGB(225, 222, 245), Color3.fromRGB(60, 54, 92))
-local CloseTop = MakeTopBtn("✕", -48, Color3.fromRGB(48, 25, 42), Color3.fromRGB(255, 135, 170), Color3.fromRGB(115, 50, 75))
-
-local Mini = Instance.new("TextButton")
-Mini.Name = "BYPOLO_MINI"
-Mini.Size = UDim2.fromOffset(162, 44)
-Mini.Position = UDim2.new(0.5, -81, 0, 14)
-Mini.BackgroundColor3 = Color3.fromRGB(18, 17, 26)
-Mini.Text = "✦ BY POLO"
-Mini.TextColor3 = Color3.new(1, 1, 1)
-Mini.Font = Enum.Font.GothamBlack
-Mini.TextSize = 14
-Mini.Visible = false
-Mini.AutoButtonColor = false
-Mini.ZIndex = 20
-Mini.Parent = Gui
-Corner(Mini, 14)
-local MiniStroke = Stroke(Mini, Color3.new(1, 1, 1), 2.2, 0)
-local MiniRainbow = Instance.new("UIGradient")
-MiniRainbow.Parent = MiniStroke
-
-local Side = Instance.new("Frame")
-Side.Size = UDim2.new(0, 192, 1, -76)
-Side.Position = UDim2.fromOffset(12, 68)
-Side.BackgroundColor3 = Color3.fromRGB(20, 18, 31)
-Side.BorderSizePixel = 0
-Side.Parent = Main
-Corner(Side, 14)
-Stroke(Side, Color3.fromRGB(44, 39, 68), 1, 0.4)
-
-local SideTitle = Instance.new("TextLabel")
-SideTitle.Size = UDim2.new(1, -24, 0, 22)
-SideTitle.Position = UDim2.fromOffset(14, 12)
-SideTitle.BackgroundTransparency = 1
-SideTitle.Text = "NAVIGATION"
-SideTitle.TextColor3 = Color3.fromRGB(130, 124, 162)
-SideTitle.Font = Enum.Font.GothamBold
-SideTitle.TextSize = 10
-SideTitle.TextXAlignment = Enum.TextXAlignment.Left
-SideTitle.Parent = Side
-
-local SideCard = Instance.new("Frame")
-SideCard.Size = UDim2.new(1, -20, 0, 118)
-SideCard.Position = UDim2.new(0, 10, 1, -128)
-SideCard.BackgroundColor3 = Soft
-SideCard.BorderSizePixel = 0
-SideCard.Parent = Side
-Corner(SideCard, 12)
-local SideCardStroke = Stroke(SideCard, Accent, 1, 0.35)
-
-local SideCardTitle = Instance.new("TextLabel")
-SideCardTitle.Size = UDim2.new(1, -16, 0, 20)
-SideCardTitle.Position = UDim2.fromOffset(12, 10)
-SideCardTitle.BackgroundTransparency = 1
-SideCardTitle.Text = "LIVE TELEMETRY"
-SideCardTitle.TextColor3 = Color3.new(1, 1, 1)
-SideCardTitle.Font = Enum.Font.GothamBlack
-SideCardTitle.TextSize = 12
-SideCardTitle.TextXAlignment = Enum.TextXAlignment.Left
-SideCardTitle.Parent = SideCard
-
-local SideTelemetry = Instance.new("TextLabel")
-SideTelemetry.Size = UDim2.new(1, -24, 0, 74)
-SideTelemetry.Position = UDim2.fromOffset(12, 34)
-SideTelemetry.BackgroundTransparency = 1
-SideTelemetry.Text = "Fly: OFF  •  Noclip: OFF\nGod: OFF\nRun: 16  •  Jump: 50"
-SideTelemetry.TextColor3 = Color3.fromRGB(228, 224, 248)
-SideTelemetry.Font = Enum.Font.GothamMedium
-SideTelemetry.TextSize = 11
-SideTelemetry.TextXAlignment = Enum.TextXAlignment.Left
-SideTelemetry.TextYAlignment = Enum.TextYAlignment.Top
-SideTelemetry.Parent = SideCard
-
-local Content = Instance.new("Frame")
-Content.Size = UDim2.new(1, -224, 1, -76)
-Content.Position = UDim2.fromOffset(214, 68)
-Content.BackgroundTransparency = 1
-Content.Parent = Main
-
-local function CreateCard(parent, pos, size)
-	local card = Instance.new("Frame")
-	card.Size = size
-	card.Position = pos
-	card.BackgroundColor3 = Color3.fromRGB(23, 21, 36)
-	card.BorderSizePixel = 0
-	card.Parent = parent
-	Corner(card, 14)
-	Stroke(card, Color3.fromRGB(48, 43, 74), 1, 0.35)
-	return card
+local function typing()
+	return UIS:GetFocusedTextBox() ~= nil
 end
 
-local PrimaryStrokes = {}
-
-local function Button(parent, text, pos, size, isPrimary)
-	local b = Instance.new("TextButton")
-	b.Size = size
-	b.Position = pos
-	b.BackgroundColor3 = isPrimary and Soft or Color3.fromRGB(33, 30, 50)
-	b.Text = text
-	b.TextColor3 = Color3.new(1, 1, 1)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 13
-	b.AutoButtonColor = false
-	b.Parent = parent
-	Corner(b, 10)
-
-	local st = Stroke(b, isPrimary and Accent or Color3.fromRGB(64, 58, 96), isPrimary and 1.4 or 1, isPrimary and 0.15 or 0.45)
-	if isPrimary then table.insert(PrimaryStrokes, { Button = b, Stroke = st }) end
-
-	b.MouseEnter:Connect(function()
-		TweenService:Create(b, TweenInfo.new(0.15), { BackgroundColor3 = isPrimary and Accent or Soft }):Play()
-	end)
-	b.MouseLeave:Connect(function()
-		TweenService:Create(b, TweenInfo.new(0.15), { BackgroundColor3 = isPrimary and Soft or Color3.fromRGB(33, 30, 50) }):Play()
-	end)
-	return b
+---------------------------------------------------------------------
+-- MOVEMENT
+---------------------------------------------------------------------
+local function TargetSpeed()
+	return (sprintOn or sprintHeld) and math.max(WalkSpeed, SPRINT_SPEED) or WalkSpeed
 end
 
-local function Label(parent, text, pos, size, color, fontSize)
-	local l = Instance.new("TextLabel")
-	l.Size = size
-	l.Position = pos
-	l.BackgroundTransparency = 1
-	l.Text = text
-	l.TextColor3 = color or Color3.fromRGB(238, 236, 250)
-	l.Font = Enum.Font.GothamBold
-	l.TextSize = fontSize or 14
-	l.TextXAlignment = Enum.TextXAlignment.Left
-	l.Parent = parent
-	return l
-end
-
-local Pages = {}
-local TabButtons = {}
-
-local function CreatePage(name)
-	local p = Instance.new("Frame")
-	p.Name = name
-	p.Size = UDim2.fromScale(1, 1)
-	p.BackgroundTransparency = 1
-	p.Visible = false
-	p.Parent = Content
-	Pages[name] = p
-	return p
-end
-
-local PlayerPage = CreatePage("PLAYER")
-local FlyPage = CreatePage("FLY")
-local WorldPage = CreatePage("WORLD")
-local VisualPage = CreatePage("VISUALS")
-local SettingsPage = CreatePage("SETTINGS")
-
-local function Switch(name)
-	for n, p in pairs(Pages) do p.Visible = (n == name) end
-	for n, info in pairs(TabButtons) do
-		local active = (n == name)
-		info.Button.BackgroundColor3 = active and Soft or Color3.fromRGB(26, 24, 40)
-		info.Button.TextColor3 = active and Color3.new(1, 1, 1) or Color3.fromRGB(178, 174, 206)
-		info.Bar.Visible = active
-		info.Bar.BackgroundColor3 = Accent
-		info.Stroke.Color = active and Accent or Color3.fromRGB(52, 47, 80)
-	end
-end
-
-local TabIcons = { PLAYER = "⚡", FLY = "🕊️", WORLD = "🌌", VISUALS = "🎨", SETTINGS = "⚙️" }
-
-local function Tab(name, y)
-	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(1, -20, 0, 38)
-	b.Position = UDim2.fromOffset(10, y)
-	b.BackgroundColor3 = Color3.fromRGB(26, 24, 40)
-	b.Text = "    " .. (TabIcons[name] or "•") .. "  " .. name
-	b.TextColor3 = Color3.fromRGB(178, 174, 206)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 13
-	b.TextXAlignment = Enum.TextXAlignment.Left
-	b.AutoButtonColor = false
-	b.Parent = Side
-	Corner(b, 10)
-
-	local bar = Instance.new("Frame")
-	bar.Size = UDim2.new(0, 3, 0.6, 0)
-	bar.Position = UDim2.new(0, 6, 0.2, 0)
-	bar.BackgroundColor3 = Accent
-	bar.BorderSizePixel = 0
-	bar.Visible = false
-	bar.Parent = b
-	Corner(bar, 2)
-
-	local st = Stroke(b, Color3.fromRGB(52, 47, 80), 1, 0.45)
-	TabButtons[name] = { Button = b, Bar = bar, Stroke = st }
-
-	b.MouseButton1Click:Connect(function() Switch(name) end)
-end
-
-Tab("PLAYER", 38)
-Tab("FLY", 82)
-Tab("WORLD", 126)
-Tab("VISUALS", 170)
-Tab("SETTINGS", 214)
-
-SearchBox.FocusLost:Connect(function()
-	local q = string.upper(SearchBox.Text)
-	for name in pairs(Pages) do
-		if q ~= "" and string.find(name, q, 1, true) then
-			Switch(name)
-			break
-		end
-	end
-end)
-
-local function GetActiveWalkSpeed()
-	return (sprintEnabled or sprintHeld) and math.max(WalkSpeed, SprintSpeed) or WalkSpeed
-end
-
-local function ApplyCharacterStats()
-	local _, hum = GetCharacterParts()
+local function ApplyStats()
+	local _, hum = Parts()
 	if hum then
-		hum.WalkSpeed = GetActiveWalkSpeed()
+		hum.WalkSpeed = TargetSpeed()
 		hum.UseJumpPower = true
 		hum.JumpPower = JumpPower
 	end
 end
 
-local function UpdateTelemetry()
-	SideTelemetry.Text = string.format(
-		"Fly: %s  •  Noclip: %s\nGod: %s\nRun: %d  •  Jump: %d",
-		flying and "ON" or "OFF",
-		noclipEnabled and "ON" or "OFF",
-		godEnabled and godModeSource or "OFF",
-		GetActiveWalkSpeed(),
-		JumpPower
-	)
-end
+Track(RunService.Heartbeat:Connect(function()
+	if not statsManaged then return end
+	local _, hum = Parts()
+	if hum and (hum.WalkSpeed ~= TargetSpeed() or hum.JumpPower ~= JumpPower) then
+		hum.WalkSpeed = TargetSpeed()
+		hum.UseJumpPower = true
+		hum.JumpPower = JumpPower
+	end
+end))
 
--- PLAYER PAGE
-local PlayerHero = CreateCard(PlayerPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 64))
-Label(PlayerHero, "PLAYER CONTROL", UDim2.fromOffset(18, 9), UDim2.fromOffset(320, 24), Color3.new(1, 1, 1), 18)
-Label(PlayerHero, "Fast run, high jump, noclip, Heal-on-Damage God Mode.", UDim2.fromOffset(18, 34), UDim2.fromOffset(480, 20), Color3.fromRGB(190, 186, 222), 12)
-
-local SpeedCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 74), UDim2.new(0.5, -6, 0, 128))
-local JumpCard = CreateCard(PlayerPage, UDim2.new(0.5, 6, 0, 74), UDim2.new(0.5, -6, 0, 128))
-
-local SpeedText = Label(SpeedCard, "WALK SPEED: 16", UDim2.fromOffset(16, 10), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
-local SprintSub = Label(SpeedCard, "SPRINT: 48 (OFF)", UDim2.fromOffset(16, 34), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
-local SpeedMinus = Button(SpeedCard, "- SPEED", UDim2.fromOffset(14, 74), UDim2.new(0.33, -12, 0, 42), false)
-local SpeedPlus = Button(SpeedCard, "+ SPEED", UDim2.new(0.33, 2, 0, 74), UDim2.new(0.33, -12, 0, 42), false)
-local SprintBtn = Button(SpeedCard, "SPRINT", UDim2.new(0.66, 4, 0, 74), UDim2.new(0.34, -18, 0, 42), false)
-
-local JumpText = Label(JumpCard, "JUMP POWER: 50", UDim2.fromOffset(16, 10), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
-local JumpSub = Label(JumpCard, "HIGH JUMP READY", UDim2.fromOffset(16, 34), UDim2.fromOffset(220, 18), Color3.fromRGB(175, 170, 210), 11)
-local JumpMinus = Button(JumpCard, "- JUMP", UDim2.fromOffset(14, 74), UDim2.new(0.33, -12, 0, 42), false)
-local JumpPlus = Button(JumpCard, "+ JUMP", UDim2.new(0.33, 2, 0, 74), UDim2.new(0.33, -12, 0, 42), false)
-local MegaJumpBtn = Button(JumpCard, "120", UDim2.new(0.66, 4, 0, 74), UDim2.new(0.34, -18, 0, 42), false)
-
-local ActionsCard = CreateCard(PlayerPage, UDim2.fromOffset(0, 212), UDim2.new(1, 0, 0, 152))
-local NoclipBtn = Button(ActionsCard, "NOCLIP: OFF", UDim2.fromOffset(16, 14), UDim2.new(0.5, -22, 0, 42), false)
-local GodBtn = Button(ActionsCard, "GOD MODE: OFF", UDim2.new(0.5, 6, 0, 14), UDim2.new(0.5, -22, 0, 42), false)
-local Reset = Button(ActionsCard, "RESET DEFAULTS", UDim2.fromOffset(16, 66), UDim2.new(1, -32, 0, 40), true)
-local GodStatusLabel = Label(ActionsCard, "GOD: OFF  •  HEALS ON DAMAGE (SERVER WIPE IS AUTHORITATIVE)", UDim2.fromOffset(16, 114), UDim2.new(1, -32, 0, 30), Color3.fromRGB(175, 170, 210), 11)
-GodStatusLabel.TextWrapped = true
-
-local function RefreshSpeedUI()
-	SpeedText.Text = "WALK SPEED: " .. WalkSpeed
-	SprintSub.Text = string.format("SPRINT: %d (%s)", SprintSpeed, sprintEnabled and "ON" or "OFF")
-	SprintBtn.Text = sprintEnabled and "SPRINT: ON" or "SPRINT"
-	ApplyCharacterStats()
-	UpdateTelemetry()
-end
-
-SpeedMinus.MouseButton1Click:Connect(function() WalkSpeed = math.max(0, WalkSpeed - 5); RefreshSpeedUI() end)
-SpeedPlus.MouseButton1Click:Connect(function() WalkSpeed = math.min(150, WalkSpeed + 5); RefreshSpeedUI() end)
-SprintBtn.MouseButton1Click:Connect(function() sprintEnabled = not sprintEnabled; RefreshSpeedUI() end)
-
-local function RefreshJumpUI()
-	JumpText.Text = "JUMP POWER: " .. JumpPower
-	ApplyCharacterStats()
-	UpdateTelemetry()
-end
-
-JumpMinus.MouseButton1Click:Connect(function() JumpPower = math.max(0, JumpPower - 15); RefreshJumpUI() end)
-JumpPlus.MouseButton1Click:Connect(function() JumpPower = math.min(350, JumpPower + 15); RefreshJumpUI() end)
-MegaJumpBtn.MouseButton1Click:Connect(function() JumpPower = (JumpPower == 120) and 50 or 120; RefreshJumpUI() end)
-
+---------------------------------------------------------------------
+-- NOCLIP
+---------------------------------------------------------------------
 local function StopNoclip()
-	noclipEnabled = false
+	noclipOn = false
 	if noclipConn then noclipConn:Disconnect(); noclipConn = nil end
-	local char = Player.Character
-	if char then
-		for part, wasCollide in pairs(savedCollide) do
-			if part and part.Parent and part:IsA("BasePart") then part.CanCollide = wasCollide end
-		end
+	for part, was in pairs(savedCollide) do
+		if part and part.Parent then part.CanCollide = was end
 	end
 	table.clear(savedCollide)
-	NoclipBtn.Text = "NOCLIP: OFF"
-	UpdateTelemetry()
+	setUI("noclip", false)
 end
 
 local function StartNoclip()
 	StopNoclip()
-	noclipEnabled = true
-	NoclipBtn.Text = "NOCLIP: ON"
-	UpdateTelemetry()
+	noclipOn = true
+	setUI("noclip", true)
 	noclipConn = RunService.Stepped:Connect(function()
-		if not noclipEnabled then return end
 		local char = Player.Character
 		if not char then return end
-		for _, obj in ipairs(char:GetDescendants()) do
-			if obj:IsA("BasePart") then
-				if savedCollide[obj] == nil then savedCollide[obj] = obj.CanCollide end
-				obj.CanCollide = false
+		for _, o in ipairs(char:GetDescendants()) do
+			if o:IsA("BasePart") then
+				if savedCollide[o] == nil then savedCollide[o] = o.CanCollide end
+				o.CanCollide = false
 			end
 		end
 	end)
 end
 
-local function clearGodConns()
-	for _, c in ipairs(godConns) do
-		if c and c.Connected then c:Disconnect() end
+---------------------------------------------------------------------
+-- FLIGHT
+---------------------------------------------------------------------
+local function StopFly()
+	flying = false
+	if flyConn then flyConn:Disconnect(); flyConn = nil end
+	if flyVel then flyVel:Destroy(); flyVel = nil end
+	if flyOri then flyOri:Destroy(); flyOri = nil end
+	if flyAtt then flyAtt:Destroy(); flyAtt = nil end
+	if flyHum and flyHum.Parent then
+		flyHum.PlatformStand = false
+		flyHum.AutoRotate = true
+		flyHum:ChangeState(Enum.HumanoidStateType.GettingUp)
 	end
+	flyHum = nil
+	setUI("fly", false)
+end
+
+local function StartFly()
+	StopFly()
+	local _, hum, hrp = Parts()
+	if not hum or not hrp then
+		setUI("fly", false)
+		return
+	end
+	flyHum = hum
+	flying = true
+	hum.PlatformStand = true
+	hum.AutoRotate = false
+
+	flyAtt = New("Attachment", {}, hrp)
+	flyVel = New("LinearVelocity", {
+		Attachment0 = flyAtt,
+		RelativeTo = Enum.ActuatorRelativeTo.World,
+		MaxForce = 1e7,
+		VectorVelocity = Vector3.zero,
+	}, hrp)
+	flyOri = New("AlignOrientation", {
+		Attachment0 = flyAtt,
+		Mode = Enum.OrientationAlignmentMode.OneAttachment,
+		MaxTorque = 1e7,
+		Responsiveness = 25,
+		CFrame = hrp.CFrame.Rotation,
+	}, hrp)
+	setUI("fly", true)
+
+	flyConn = RunService.RenderStepped:Connect(function()
+		if not flying or not hrp.Parent or not flyVel then
+			StopFly()
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
+		local flat = Vector3.new(look.X, 0, look.Z)
+		local dir = Vector3.zero
+
+		if not typing() then
+			if UIS:IsKeyDown(Enum.KeyCode.W) then dir += look end
+			if UIS:IsKeyDown(Enum.KeyCode.S) then dir -= look end
+			if UIS:IsKeyDown(Enum.KeyCode.D) then dir += right end
+			if UIS:IsKeyDown(Enum.KeyCode.A) then dir -= right end
+			if UIS:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
+			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.yAxis end
+		end
+
+		-- touch / gamepad: use the humanoid move direction, tilted by camera pitch
+		if dir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0.1 and flat.Magnitude > 0.01 then
+			local md = hum.MoveDirection
+			dir = md + Vector3.yAxis * (look.Y * md:Dot(flat.Unit))
+		end
+
+		if dir.Magnitude > 0 then dir = dir.Unit end
+		local mult = (sprintOn or sprintHeld) and 1.5 or 1
+		flyVel.VectorVelocity = dir * flySpeed * mult
+
+		if flat.Magnitude > 0.01 then
+			flyOri.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit)
+		end
+	end)
+end
+
+---------------------------------------------------------------------
+-- GOD MODE (client heal; uses PoloRemotes.ToggleGodMode if your game has it)
+---------------------------------------------------------------------
+local function ClearGodConns()
+	for _, c in ipairs(godConns) do c:Disconnect() end
 	table.clear(godConns)
 end
 
-local function getGodRemote()
-	local remotes = ReplicatedStorage:FindFirstChild("PoloRemotes")
-	return remotes and remotes:FindFirstChild("ToggleGodMode")
+local function GetGodRemote()
+	local folder = ReplicatedStorage:FindFirstChild("PoloRemotes")
+	return folder and folder:FindFirstChild("ToggleGodMode")
 end
 
-local function healClientHumanoid(hum, forceServerPing)
-	if not godEnabled or serverGodConfirmed or not hum or not hum.Parent then return end
+local function HealClient(hum)
+	if not godEnabled or serverGod or not hum or not hum.Parent then return end
 	pcall(function()
 		if hum.MaxHealth ~= math.huge then hum.MaxHealth = math.huge end
-		if hum.Health < hum.MaxHealth then
-			hum.Health = hum.MaxHealth
-			if forceServerPing and os.clock() - lastHealPing > 0.6 then
-				lastHealPing = os.clock()
-				local remote = getGodRemote()
-				if remote then remote:FireServer(true) end
-			end
-		end
+		if hum.Health < hum.MaxHealth then hum.Health = hum.MaxHealth end
 	end)
 end
 
-local function protectClientHumanoid(hum)
-	if not hum or not hum.Parent then return end
-	if savedMaxHealth == nil then savedMaxHealth = hum.MaxHealth end
-	healClientHumanoid(hum, false)
-
-	table.insert(godConns, hum.HealthChanged:Connect(function(hp)
-		if not godEnabled or serverGodConfirmed then return end
-		if hp < hum.MaxHealth then healClientHumanoid(hum, true) end
-	end))
-	table.insert(godConns, hum:GetPropertyChangedSignal("MaxHealth"):Connect(function()
-		healClientHumanoid(hum, false)
-	end))
-	table.insert(godConns, hum.StateChanged:Connect(function(_, newState)
-		if not godEnabled or serverGodConfirmed then return end
-		if newState == Enum.HumanoidStateType.Dead then
-			pcall(function()
-				hum:ChangeState(Enum.HumanoidStateType.Physics)
-				task.defer(function()
-					if godEnabled and not serverGodConfirmed and hum.Parent then
-						hum:ChangeState(Enum.HumanoidStateType.Running)
-						healClientHumanoid(hum, true)
-					end
-				end)
-			end)
+local function ProtectHumanoid(hum)
+	if savedMaxHealth == nil and hum.MaxHealth ~= math.huge then
+		savedMaxHealth = hum.MaxHealth
+	end
+	HealClient(hum)
+	table.insert(godConns, hum.HealthChanged:Connect(function() HealClient(hum) end))
+	table.insert(godConns, hum:GetPropertyChangedSignal("MaxHealth"):Connect(function() HealClient(hum) end))
+	table.insert(godConns, hum.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Dead and godEnabled and not serverGod then
+			HealClient(hum)
+			pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end)
 		end
 	end))
 end
 
-local function setClientGodLock(state)
-	clearGodConns()
-	local _, hum = GetCharacterParts()
+local function ApplyClientGod(state)
+	ClearGodConns()
+	local _, hum = Parts()
 	if state then
-		if hum then protectClientHumanoid(hum) end
-		table.insert(godConns, Player.CharacterAdded:Connect(function(newChar)
-			local h = newChar:WaitForChild("Humanoid", 5)
-			if godEnabled and not serverGodConfirmed and h then protectClientHumanoid(h) end
+		if hum then ProtectHumanoid(hum) end
+		table.insert(godConns, Player.CharacterAdded:Connect(function(char)
+			local h = char:WaitForChild("Humanoid", 5)
+			if h and godEnabled and not serverGod then ProtectHumanoid(h) end
 		end))
 		table.insert(godConns, RunService.Heartbeat:Connect(function()
-			if not godEnabled or serverGodConfirmed then return end
-			local _, h = GetCharacterParts()
-			if h and h.Health < h.MaxHealth then healClientHumanoid(h, false) end
+			if not godEnabled or serverGod then return end
+			local _, h = Parts()
+			if h then HealClient(h) end
 		end))
 	elseif hum then
 		pcall(function()
-			hum.MaxHealth = savedMaxHealth or 100
-			hum.Health = savedMaxHealth or 100
+			local m = savedMaxHealth or 100
+			hum.MaxHealth = m
+			hum.Health = m
 		end)
 		savedMaxHealth = nil
 	end
 end
 
-local function syncGodUI()
-	if not godEnabled then
-		GodBtn.Text = "GOD MODE: OFF"
-		GodStatusLabel.Text = "GOD: OFF  •  HEALS ON DAMAGE (SERVER WIPE IS AUTHORITATIVE)"
-	elseif serverGodConfirmed then
-		GodBtn.Text = "GOD MODE: SERVER ON"
-		GodStatusLabel.Text = "GOD: SERVER AUTO-HEAL ACTIVE"
-	else
-		GodBtn.Text = "GOD MODE: CLIENT ON"
-		GodStatusLabel.Text = "GOD: CLIENT LOCK (CANNOT BLOCK SERVER PARTY WIPE)"
+local function SyncGodUI()
+	setUI("god", godEnabled)
+	local o = ui.god
+	if o and o.Row then
+		if not godEnabled then
+			o.Row.Desc.Text = "Heals you whenever you take damage. Client-side only."
+		elseif serverGod then
+			o.Row.Desc.Text = "Server auto-heal is active."
+		else
+			o.Row.Desc.Text = "Client heal on. A server can still kill you."
+		end
 	end
-	UpdateTelemetry()
 end
 
-local function setGodMode(desiredState)
-	local remote = getGodRemote()
+local function SetGod(desired)
+	if not desired then serverGod = false end
+	local remote = GetGodRemote()
 	if remote then
-		pcall(function() remote:FireServer(desiredState) end)
+		pcall(function() remote:FireServer(desired) end)
 		task.delay(0.45, function()
-			if not serverGodConfirmed then
-				godEnabled = desiredState
-				godModeSource = desiredState and "CLIENT" or "OFF"
-				setClientGodLock(desiredState)
-				syncGodUI()
-			end
+			if serverGod then return end
+			godEnabled = desired
+			ApplyClientGod(desired)
+			SyncGodUI()
 		end)
 	else
-		serverGodConfirmed = false
-		godEnabled = desiredState
-		godModeSource = desiredState and "CLIENT" or "OFF"
-		setClientGodLock(desiredState)
-		syncGodUI()
+		serverGod = false
+		godEnabled = desired
+		ApplyClientGod(desired)
+		SyncGodUI()
 	end
 end
 
 task.spawn(function()
-	local remotes = ReplicatedStorage:WaitForChild("PoloRemotes", 8)
-	local remote = remotes and remotes:WaitForChild("ToggleGodMode", 8)
+	local folder = ReplicatedStorage:WaitForChild("PoloRemotes", 8)
+	local remote = folder and folder:WaitForChild("ToggleGodMode", 8)
 	if remote then
-		godRemoteConn = remote.OnClientEvent:Connect(function(serverState)
-			serverGodConfirmed = (serverState == true)
-			godEnabled = serverGodConfirmed
-			godModeSource = serverGodConfirmed and "SERVER" or "OFF"
-			if serverGodConfirmed then clearGodConns() end
-			syncGodUI()
-		end)
+		Track(remote.OnClientEvent:Connect(function(state)
+			serverGod = (state == true)
+			godEnabled = serverGod
+			if serverGod then ClearGodConns() end
+			SyncGodUI()
+		end))
 	end
 end)
 
-NoclipBtn.MouseButton1Click:Connect(function() if noclipEnabled then StopNoclip() else StartNoclip() end end)
-GodBtn.MouseButton1Click:Connect(function() setGodMode(not godEnabled) end)
-Reset.MouseButton1Click:Connect(function()
-	WalkSpeed = 16; JumpPower = 50; sprintEnabled = false
-	StopNoclip(); setGodMode(false); RefreshSpeedUI(); RefreshJumpUI()
-end)
-
--- FLIGHT PAGE
-local FlyHero = CreateCard(FlyPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 74))
-Label(FlyHero, "FLIGHT CONTROL", UDim2.fromOffset(18, 12), UDim2.fromOffset(320, 26), Color3.new(1, 1, 1), 18)
-local Status = Label(FlyHero, "STATUS: FLIGHT OFF", UDim2.fromOffset(18, 40), UDim2.fromOffset(360, 20), Color3.fromRGB(190, 186, 222), 12)
-
-local FlyMainCard = CreateCard(FlyPage, UDim2.fromOffset(0, 88), UDim2.new(1, 0, 0, 140))
-local FlyButton = Button(FlyMainCard, "FLY: OFF", UDim2.fromOffset(16, 18), UDim2.new(1, -32, 0, 48), true)
-local SpeedValue = Label(FlyMainCard, "FLY SPEED: 65", UDim2.fromOffset(16, 78), UDim2.fromOffset(220, 24), Color3.new(1, 1, 1), 15)
-local FlyMinus = Button(FlyMainCard, "- SPEED", UDim2.new(1, -216, 0, 76), UDim2.fromOffset(96, 42), false)
-local FlyPlus = Button(FlyMainCard, "+ SPEED", UDim2.new(1, -112, 0, 76), UDim2.fromOffset(96, 42), false)
-
-local ControlsCard = CreateCard(FlyPage, UDim2.fromOffset(0, 242), UDim2.new(1, 0, 0, 100))
-Label(ControlsCard, "KEYBINDS & CAMERA", UDim2.fromOffset(16, 14), UDim2.fromOffset(260, 22), Accent, 12)
-Label(ControlsCard, "WASD: MOVE  |  SPACE: UP  |  SHIFT: SPRINT", UDim2.fromOffset(16, 40), UDim2.fromOffset(460, 22), Color3.fromRGB(235, 233, 248), 13)
-Label(ControlsCard, "CTRL: DOWN  |  CAMERA: DIRECTION", UDim2.fromOffset(16, 64), UDim2.fromOffset(440, 22), Color3.fromRGB(175, 170, 210), 12)
-
-local function StopFly()
-	flying = false
-	if flyConn then flyConn:Disconnect(); flyConn = nil end
-	if velocity then velocity:Destroy(); velocity = nil end
-	if orientation then orientation:Destroy(); orientation = nil end
-	if attachment then attachment:Destroy(); attachment = nil end
-	if humanoid and humanoid.Parent then
-		humanoid.PlatformStand = false
-		humanoid.AutoRotate = true
-		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-	end
-	FlyButton.Text = "FLY: OFF"
-	Status.Text = "STATUS: FLIGHT OFF"
-	UpdateTelemetry()
-end
-
-local function StartFly()
-	local character, hum, hrp = GetCharacterParts()
-	if not character or not hum or not hrp then return end
-	humanoid, root = hum, hrp
-	StopFly()
-
-	flying = true
-	humanoid.PlatformStand = true
-	humanoid.AutoRotate = false
-
-	attachment = Instance.new("Attachment"); attachment.Parent = root
-	velocity = Instance.new("LinearVelocity")
-	velocity.Attachment0 = attachment
-	velocity.RelativeTo = Enum.ActuatorRelativeTo.World
-	velocity.MaxForce = 1000000
-	velocity.VectorVelocity = Vector3.zero
-	velocity.Parent = root
-
-	orientation = Instance.new("AlignOrientation")
-	orientation.Attachment0 = attachment
-	orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	orientation.MaxTorque = 1000000
-	orientation.Responsiveness = 20
-	orientation.Parent = root
-
-	FlyButton.Text = "FLY: ON"
-	Status.Text = "STATUS: FLIGHT ACTIVE"
-	UpdateTelemetry()
-
-	flyConn = RunService.RenderStepped:Connect(function()
-		if not flying or not root or not root.Parent then StopFly(); return end
-		local cam = workspace.CurrentCamera
-		local look, right = cam.CFrame.LookVector, cam.CFrame.RightVector
-		local dir = Vector3.zero
-		if keys.W then dir += look end
-		if keys.S then dir -= look end
-		if keys.D then dir += right end
-		if keys.A then dir -= right end
-		if keys.Space then dir += Vector3.yAxis end
-		if keys.LeftControl then dir -= Vector3.yAxis end
-		if dir.Magnitude > 0 then dir = dir.Unit end
-		local mult = (sprintEnabled or sprintHeld) and 1.5 or 1
-		velocity.VectorVelocity = dir * (flySpeed * mult)
-		local flat = Vector3.new(look.X, 0, look.Z)
-		if flat.Magnitude > 0.01 then orientation.CFrame = CFrame.lookAt(Vector3.zero, flat.Unit) end
-	end)
-end
-
-FlyButton.MouseButton1Click:Connect(function() if flying then StopFly() else StartFly() end end)
-FlyMinus.MouseButton1Click:Connect(function() flySpeed = math.max(10, flySpeed - 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
-FlyPlus.MouseButton1Click:Connect(function() flySpeed = math.min(250, flySpeed + 10); SpeedValue.Text = "FLY SPEED: " .. flySpeed end)
-
--- WORLD PAGE
-local WorldHero = CreateCard(WorldPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 82))
-Label(WorldHero, "BY POLO WORLD", UDim2.fromOffset(18, 12), UDim2.fromOffset(360, 28), Color3.new(1, 1, 1), 19)
-Label(WorldHero, "Warp through a neon tunnel into BY POLO's sky arena.", UDim2.fromOffset(18, 44), UDim2.fromOffset(480, 22), Color3.fromRGB(195, 190, 228), 12)
-
-local WorldCard = CreateCard(WorldPage, UDim2.fromOffset(0, 96), UDim2.new(1, 0, 0, 184))
-local WorldStatus = Label(WorldCard, "LOCATION: MAIN MAP", UDim2.fromOffset(18, 18), UDim2.fromOffset(420, 24), Accent, 14)
-local TpWorldBtn = Button(WorldCard, "✦ WARP TUNNEL TO BY POLO WORLD", UDim2.fromOffset(18, 56), UDim2.new(1, -36, 0, 50), true)
-local ReturnBtn = Button(WorldCard, "RETURN TO PREVIOUS SPOT", UDim2.fromOffset(18, 118), UDim2.new(1, -36, 0, 46), false)
-
+---------------------------------------------------------------------
+-- WORLD / WARP
+---------------------------------------------------------------------
 local function BuildPoloWorld()
-	if poloWorldFolder and poloWorldFolder.Parent then return poloWorldFolder end
-	local folder = Instance.new("Folder")
-	folder.Name = "BY_POLO_WORLD"
-	folder.Parent = workspace
+	if poloWorld and poloWorld.Parent then return end
+	poloWorld = New("Folder", { Name = "BY_POLO_WORLD" }, workspace)
 
-	local base = Instance.new("Part")
-	base.Name = "PoloFloor"
-	base.Size = Vector3.new(180, 4, 180)
-	base.Position = poloSpawnCFrame.Position - Vector3.new(0, 4, 0)
-	base.Anchored = true
-	base.Material = Enum.Material.Neon
-	base.Color = Color3.fromRGB(24, 16, 48)
-	base.Parent = folder
+	New("Part", {
+		Name = "PoloFloor", Size = Vector3.new(180, 4, 180),
+		Position = poloSpawn.Position - Vector3.new(0, 4, 0),
+		Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromRGB(24, 16, 48),
+	}, poloWorld)
 
-	local ring = Instance.new("Part")
-	ring.Name = "PoloRing"
-	ring.Size = Vector3.new(120, 1, 120)
-	ring.Position = poloSpawnCFrame.Position - Vector3.new(0, 1.8, 0)
-	ring.Anchored = true
-	ring.Material = Enum.Material.ForceField
-	ring.Color = Accent
-	ring.Parent = folder
+	New("Part", {
+		Name = "PoloRing", Size = Vector3.new(120, 1, 120),
+		Position = poloSpawn.Position - Vector3.new(0, 1.8, 0),
+		Anchored = true, CanCollide = false, Material = Enum.Material.ForceField, Color = Accent,
+	}, poloWorld)
 
 	for i = 1, 6 do
-		local angle = (i / 6) * math.pi * 2
-		local pillar = Instance.new("Part")
-		pillar.Size = Vector3.new(5, 42, 5)
-		pillar.Position = poloSpawnCFrame.Position + Vector3.new(math.cos(angle) * 56, 19, math.sin(angle) * 56)
-		pillar.Anchored = true
-		pillar.Material = Enum.Material.Neon
-		pillar.Color = Color3.fromHSV((i - 1) / 6, 0.75, 1)
-		pillar.Parent = folder
+		local a = (i / 6) * math.pi * 2
+		New("Part", {
+			Name = "Pillar", Size = Vector3.new(5, 42, 5),
+			Position = poloSpawn.Position + Vector3.new(math.cos(a) * 56, 19, math.sin(a) * 56),
+			Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromHSV((i - 1) / 6, 0.75, 1),
+		}, poloWorld)
 	end
-
-	poloWorldFolder = folder
-	return folder
 end
 
-local function PlayWarpTunnel(targetCFrame, onComplete)
+local function PlayWarp(target, onDone)
 	if warping then return end
-	local _, hum, hrp = GetCharacterParts()
-	if not hum or not hrp then return end
+	local char, hum, hrp = Parts()
+	if not char or not hum or not hrp then return end
 
 	warping = true
 	local cam = workspace.CurrentCamera
 	local origFov = cam.FieldOfView
 	local startPos = hrp.Position
-	local forward = hrp.CFrame.LookVector
+	local forward = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z)
 	if forward.Magnitude < 0.1 then forward = Vector3.new(0, 0, -1) end
+	forward = forward.Unit
 
-	local tunnel = Instance.new("Folder")
-	tunnel.Name = "BY_POLO_WARP_TUNNEL"
-	tunnel.Parent = workspace
-
+	tunnelFolder = New("Folder", { Name = "BY_POLO_WARP_TUNNEL" }, workspace)
 	local rings = {}
 	for i = 1, 10 do
-		local p = Instance.new("Part")
-		p.Shape = Enum.PartType.Cylinder
-		p.Size = Vector3.new(6, 22, 22)
-		p.Anchored = true
-		p.CanCollide = false
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromHSV((i - 1) / 10, 0.85, 1)
-		p.Transparency = 0.25
-		local dist = 16 + (i * 14)
-		p.CFrame = CFrame.lookAt(startPos + forward * dist, startPos + forward * (dist + 10)) * CFrame.Angles(0, 0, math.rad(90))
-		p.Parent = tunnel
-		table.insert(rings, { part = p, dist = dist })
+		local dist = 16 + i * 14
+		local p = New("Part", {
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(6, 22, 22),
+			Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false,
+			Material = Enum.Material.Neon,
+			Color = Color3.fromHSV((i - 1) / 10, 0.85, 1),
+			Transparency = 0.25,
+		}, tunnelFolder)
+		table.insert(rings, { part = p, dist = dist, idx = i })
 	end
 
 	local wasAnchored = hrp.Anchored
@@ -856,91 +434,62 @@ local function PlayWarpTunnel(targetCFrame, onComplete)
 	TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = 105 }):Play()
 
 	local elapsed = 0
-	local warpConn
 	warpConn = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
 		local t = math.clamp(elapsed / 1.15, 0, 1)
-		for idx, item in ipairs(rings) do
-			local pull = item.dist - (t * 150)
-			local pos = startPos + forward * math.max(4, pull)
-			item.part.CFrame = CFrame.lookAt(pos, pos + forward) * CFrame.Angles(0, 0, math.rad(90) + elapsed * 3 + idx * 0.25)
+		for _, r in ipairs(rings) do
+			local pos = startPos + forward * math.max(4, r.dist - t * 150)
+			r.part.CFrame = CFrame.lookAt(pos, pos + forward) * CFrame.Angles(0, math.rad(90), 0)
+			r.part.Color = Color3.fromHSV((r.idx / 10 + elapsed) % 1, 0.85, 1)
 		end
 		if t >= 1 then
 			warpConn:Disconnect()
-			hrp.CFrame = targetCFrame
+			warpConn = nil
+			char:PivotTo(target)
+			hrp.AssemblyLinearVelocity = Vector3.zero
 			hrp.Anchored = wasAnchored
 			TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = origFov }):Play()
-			tunnel:Destroy()
+			if tunnelFolder then tunnelFolder:Destroy(); tunnelFolder = nil end
 			warping = false
-			if onComplete then onComplete() end
+			if onDone then onDone() end
 		end
 	end)
 end
 
-TpWorldBtn.MouseButton1Click:Connect(function()
-	local _, _, hrp = GetCharacterParts()
+local function WarpToPolo()
+	local _, _, hrp = Parts()
 	if not hrp or warping then return end
 	if not savedReturnCFrame then savedReturnCFrame = hrp.CFrame end
 	BuildPoloWorld()
-	WorldStatus.Text = "LOCATION: WARPING..."
-	PlayWarpTunnel(poloSpawnCFrame + Vector3.new(0, 3, 0), function()
-		WorldStatus.Text = "LOCATION: BY POLO WORLD"
-	end)
-end)
-
-ReturnBtn.MouseButton1Click:Connect(function()
-	local _, _, hrp = GetCharacterParts()
-	if not hrp or not savedReturnCFrame or warping then return end
-	WorldStatus.Text = "LOCATION: WARPING..."
-	PlayWarpTunnel(savedReturnCFrame, function()
-		WorldStatus.Text = "LOCATION: MAIN MAP"
-	end)
-end)
-
-UIS.InputBegan:Connect(function(input, processed)
-	if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
-	if input.KeyCode == Enum.KeyCode.W then keys.W = true end
-	if input.KeyCode == Enum.KeyCode.S then keys.S = true end
-	if input.KeyCode == Enum.KeyCode.A then keys.A = true end
-	if input.KeyCode == Enum.KeyCode.D then keys.D = true end
-	if input.KeyCode == Enum.KeyCode.Space then keys.Space = true end
-	if input.KeyCode == Enum.KeyCode.LeftControl then keys.LeftControl = true end
-	if input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = true; ApplyCharacterStats(); UpdateTelemetry() end
-end)
-
-UIS.InputEnded:Connect(function(input)
-	if input.KeyCode == Enum.KeyCode.W then keys.W = false end
-	if input.KeyCode == Enum.KeyCode.S then keys.S = false end
-	if input.KeyCode == Enum.KeyCode.A then keys.A = false end
-	if input.KeyCode == Enum.KeyCode.D then keys.D = false end
-	if input.KeyCode == Enum.KeyCode.Space then keys.Space = false end
-	if input.KeyCode == Enum.KeyCode.LeftControl then keys.LeftControl = false end
-	if input.KeyCode == Enum.KeyCode.LeftShift then sprintHeld = false; ApplyCharacterStats(); UpdateTelemetry() end
-end)
-
-local VisualCard = CreateCard(VisualPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 260))
-Label(VisualCard, "CUSTOMIZE YOUR HUB", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
-local ThemeNameLabel = Label(VisualCard, "ACTIVE THEME: " .. ThemePalette[ThemeIndex].Name, UDim2.fromOffset(18, 46), UDim2.fromOffset(360, 22), Accent, 13)
-local ThemeButton = Button(VisualCard, "CHANGE THEME", UDim2.fromOffset(18, 86), UDim2.new(0.5, -24, 0, 46), true)
-local RainbowBtn = Button(VisualCard, "RAINBOW: ON", UDim2.new(0.5, 6, 0, 86), UDim2.new(0.5, -24, 0, 46), false)
-
-local SwatchRow = Instance.new("Frame")
-SwatchRow.Size = UDim2.new(1, -36, 0, 36)
-SwatchRow.Position = UDim2.fromOffset(18, 152)
-SwatchRow.BackgroundTransparency = 1
-SwatchRow.Parent = VisualCard
-
-local function SetRainbow(state)
-	rainbowEnabled = state
-	RainbowBtn.Text = state and "RAINBOW: ON" or "RAINBOW: OFF"
-	MainRainbow.Enabled = state
-	MiniRainbow.Enabled = state
-	if not state then
-		MainStroke.Color = Accent
-		MiniStroke.Color = Accent
-	end
+	PlayWarp(poloSpawn + Vector3.new(0, 3, 0))
 end
 
+local function ReturnBack()
+	local _, _, hrp = Parts()
+	if not hrp or warping or not savedReturnCFrame then return end
+	local target = savedReturnCFrame
+	PlayWarp(target, function() savedReturnCFrame = nil end)
+end
+
+---------------------------------------------------------------------
+-- GUI SHELL
+---------------------------------------------------------------------
+local Gui = New("ScreenGui", {
+	Name = "BY_POLO_HUB", ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, PlayerGui)
+
+local Main = New("Frame", {
+	Name = "Main", Size = UDim2.fromOffset(780, 470),
+	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundColor3 = BG, BorderSizePixel = 0, ClipsDescendants = true,
+}, Gui)
+Corner(Main, 14)
+
+local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+New("UIScale", { Scale = math.clamp(math.min(vp.X / 840, vp.Y / 520), 0.5, 1) }, Main)
+
+local MainStroke = Stroke(Main, Color3.fromRGB(48, 48, 54), 1.5, 0)
 local RainbowSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 70, 130)),
 	ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 50)),
@@ -949,106 +498,526 @@ local RainbowSeq = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.80, Color3.fromRGB(155, 85, 255)),
 	ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 70, 130)),
 })
-MainRainbow.Color = RainbowSeq
-MiniRainbow.Color = RainbowSeq
+local MainGradient = New("UIGradient", { Color = RainbowSeq }, MainStroke)
+local rainbowOn = true
 
-rainbowConn = RunService.RenderStepped:Connect(function(dt)
-	if not rainbowEnabled then return end
-	local rot = (MainRainbow.Rotation + dt * 110) % 360
-	MainRainbow.Rotation = rot
-	MiniRainbow.Rotation = rot
+Track(RunService.RenderStepped:Connect(function(dt)
+	if rainbowOn and Main.Visible then
+		MainGradient.Rotation = (MainGradient.Rotation + dt * 110) % 360
+	end
+end))
+
+-- title bar
+local TitleBar = New("Frame", {
+	Size = UDim2.new(1, 0, 0, 54), BackgroundColor3 = TITLEBG, BorderSizePixel = 0,
+}, Main)
+New("Frame", {
+	Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1),
+	BackgroundColor3 = LINE, BorderSizePixel = 0,
+}, TitleBar)
+
+local Logo = New("Frame", {
+	Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(16, 11),
+	BackgroundColor3 = Accent, BorderSizePixel = 0,
+}, TitleBar)
+Corner(Logo, 10)
+New("TextLabel", {
+	Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P",
+	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16,
+}, Logo)
+OnAccent(function(c) Logo.BackgroundColor3 = c end)
+
+New("TextLabel", {
+	Size = UDim2.fromOffset(300, 20), Position = UDim2.fromOffset(58, 8), BackgroundTransparency = 1,
+	Text = "BY POLO Hub", TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 16,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, TitleBar)
+New("TextLabel", {
+	Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(58, 29), BackgroundTransparency = 1,
+	Text = "Version " .. VERSION, TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, TitleBar)
+
+local function TitleBtn(text, offsetX)
+	local b = New("TextButton", {
+		Size = UDim2.fromOffset(34, 34), Position = UDim2.new(1, offsetX, 0.5, -17),
+		BackgroundColor3 = TITLEBG, BackgroundTransparency = 1, AutoButtonColor = false,
+		Text = text, TextColor3 = Color3.fromRGB(214, 214, 220), Font = Enum.Font.GothamBold, TextSize = 16,
+	}, TitleBar)
+	Corner(b, 8)
+	b.MouseEnter:Connect(function() b.BackgroundTransparency = 0; b.BackgroundColor3 = Color3.fromRGB(36, 36, 40) end)
+	b.MouseLeave:Connect(function() b.BackgroundTransparency = 1 end)
+	return b
+end
+local MinBtn = TitleBtn("–", -88)
+local CloseBtn = TitleBtn("✕", -48)
+
+-- sidebar
+local Side = New("Frame", {
+	Size = UDim2.new(0, 230, 1, -54), Position = UDim2.fromOffset(0, 54),
+	BackgroundColor3 = SIDEBG, BorderSizePixel = 0,
+}, Main)
+
+local SearchFrame = New("Frame", {
+	Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 10),
+	BackgroundColor3 = ROW, BorderSizePixel = 0,
+}, Side)
+Corner(SearchFrame, 10)
+New("TextLabel", {
+	Size = UDim2.fromOffset(30, 40), Position = UDim2.fromOffset(6, 0), BackgroundTransparency = 1,
+	Text = "🔍", TextColor3 = MUTE, Font = Enum.Font.Gotham, TextSize = 14,
+}, SearchFrame)
+local SearchBox = New("TextBox", {
+	Size = UDim2.new(1, -44, 1, 0), Position = UDim2.fromOffset(36, 0), BackgroundTransparency = 1,
+	PlaceholderText = "Search", PlaceholderColor3 = MUTE, Text = "", TextColor3 = TEXT,
+	Font = Enum.Font.Gotham, TextSize = 14, ClearTextOnFocus = false,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, SearchFrame)
+
+local NavScroll = New("ScrollingFrame", {
+	Size = UDim2.new(1, 0, 1, -60), Position = UDim2.fromOffset(0, 60), BackgroundTransparency = 1,
+	BorderSizePixel = 0, ScrollBarThickness = 0, CanvasSize = UDim2.new(),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, Side)
+New("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, NavScroll)
+New("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, NavScroll)
+
+-- content
+local Content = New("ScrollingFrame", {
+	Size = UDim2.new(1, -230, 1, -54), Position = UDim2.fromOffset(230, 54),
+	BackgroundColor3 = CONTENTBG, BorderSizePixel = 0, ScrollBarThickness = 4,
+	ScrollBarImageColor3 = OFFC, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+}, Main)
+New("UIPadding", {
+	PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
+	PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 20),
+}, Content)
+
+---------------------------------------------------------------------
+-- UI BUILDERS
+---------------------------------------------------------------------
+local Pages, NavItems, NavGroups = {}, {}, {}
+local selectedPage
+local navOrder = 0
+
+local function CreatePage(id)
+	local p = New("Frame", {
+		Name = id, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, Visible = false,
+	}, Content)
+	New("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, p)
+	Pages[id] = p
+	return p
+end
+
+local listOrder = 0
+local function CreateList(page)
+	listOrder += 1
+	local l = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = ROW, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = listOrder,
+	}, page)
+	Corner(l, 12)
+	New("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, l)
+	return l
+end
+
+local rowOrder = 0
+local function CreateRow(list, title, desc, clickable, rightW)
+	rightW = rightW or 170
+	rowOrder += 1
+	local r = New(clickable and "TextButton" or "Frame", {
+		Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = ROW, BorderSizePixel = 0, LayoutOrder = rowOrder,
+	}, list)
+	if clickable then
+		r.Text = ""
+		r.AutoButtonColor = false
+	end
+	New("TextLabel", {
+		Name = "Title", Size = UDim2.new(1, -rightW, 0, 20), Position = UDim2.fromOffset(18, 12),
+		BackgroundTransparency = 1, Text = title, TextColor3 = TEXT, Font = Enum.Font.GothamMedium,
+		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, r)
+	New("TextLabel", {
+		Name = "Desc", Size = UDim2.new(1, -rightW, 0, 18), Position = UDim2.fromOffset(18, 35),
+		BackgroundTransparency = 1, Text = desc, TextColor3 = MUTE, Font = Enum.Font.Gotham,
+		TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+	}, r)
+	if #list:GetChildren() > 2 then
+		New("Frame", { Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = LINE, BorderSizePixel = 0, ZIndex = 2 }, r)
+	end
+	return r
+end
+
+local function Hover(r, base)
+	r.MouseEnter:Connect(function()
+		TweenService:Create(r, TweenInfo.new(0.12), { BackgroundColor3 = ROWHOVER }):Play()
+	end)
+	r.MouseLeave:Connect(function()
+		TweenService:Create(r, TweenInfo.new(0.12), { BackgroundColor3 = base }):Play()
+	end)
+end
+
+local function ToggleRow(list, title, desc, onChange)
+	local r = CreateRow(list, title, desc, true)
+	Hover(r, ROW)
+	local track = New("Frame", {
+		Size = UDim2.fromOffset(42, 24), Position = UDim2.new(1, -60, 0.5, -12),
+		BackgroundColor3 = OFFC, BorderSizePixel = 0,
+	}, r)
+	Corner(track, 12)
+	local knob = New("Frame", {
+		Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset(3, 3),
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
+	}, track)
+	Corner(knob, 9)
+
+	local obj = { Row = r }
+	local state = false
+	local function paint()
+		TweenService:Create(track, TweenInfo.new(0.15), { BackgroundColor3 = state and Accent or OFFC }):Play()
+		TweenService:Create(knob, TweenInfo.new(0.15), {
+			Position = state and UDim2.fromOffset(21, 3) or UDim2.fromOffset(3, 3),
+		}):Play()
+	end
+	function obj.Set(v) state = v and true or false; paint() end
+	function obj.Get() return state end
+	OnAccent(function(c) if state then track.BackgroundColor3 = c end end)
+	r.MouseButton1Click:Connect(function() onChange(not state) end)
+	return obj
+end
+
+local function BindHold(btn, fn)
+	local holdId = 0
+	btn.MouseButton1Down:Connect(function()
+		holdId += 1
+		local my = holdId
+		fn()
+		task.delay(0.4, function()
+			while holdId == my do
+				fn()
+				task.wait(0.08)
+			end
+		end)
+	end)
+	local function stop() holdId += 1 end
+	btn.MouseButton1Up:Connect(stop)
+	btn.MouseLeave:Connect(stop)
+end
+
+local function StepperRow(list, title, desc, getText, onStep)
+	local r = CreateRow(list, title, desc, false)
+	local holder = New("Frame", {
+		Size = UDim2.fromOffset(136, 32), Position = UDim2.new(1, -154, 0.5, -16), BackgroundTransparency = 1,
+	}, r)
+	local function stepBtn(text, x)
+		local b = New("TextButton", {
+			Size = UDim2.fromOffset(32, 32), Position = UDim2.fromOffset(x, 0),
+			BackgroundColor3 = Color3.fromRGB(47, 47, 52), AutoButtonColor = false,
+			Text = text, TextColor3 = TEXT, Font = Enum.Font.GothamBold, TextSize = 18,
+		}, holder)
+		Corner(b, 8)
+		b.MouseEnter:Connect(function() b.BackgroundColor3 = Color3.fromRGB(58, 58, 65) end)
+		b.MouseLeave:Connect(function() b.BackgroundColor3 = Color3.fromRGB(47, 47, 52) end)
+		return b
+	end
+	local minus = stepBtn("−", 0)
+	local plus = stepBtn("+", 104)
+	local val = New("TextLabel", {
+		Size = UDim2.fromOffset(64, 32), Position = UDim2.fromOffset(36, 0), BackgroundTransparency = 1,
+		Text = getText(), TextColor3 = TEXT, Font = Enum.Font.GothamMedium, TextSize = 15,
+	}, holder)
+	local obj = {}
+	function obj.Refresh() val.Text = getText() end
+	BindHold(minus, function() onStep(-1); obj.Refresh() end)
+	BindHold(plus, function() onStep(1); obj.Refresh() end)
+	return obj
+end
+
+local function ActionRow(list, title, desc, onClick, primary)
+	local r = CreateRow(list, title, desc, true)
+	if primary then
+		r.Desc.TextColor3 = Color3.fromRGB(226, 229, 255)
+		OnAccent(function(c) r.BackgroundColor3 = c end)
+		r.MouseEnter:Connect(function() r.BackgroundColor3 = Accent:Lerp(Color3.new(1, 1, 1), 0.12) end)
+		r.MouseLeave:Connect(function() r.BackgroundColor3 = Accent end)
+	else
+		Hover(r, ROW)
+	end
+	r.MouseButton1Click:Connect(onClick)
+	return r
+end
+
+---------------------------------------------------------------------
+-- NAVIGATION
+---------------------------------------------------------------------
+local function Switch(id)
+	selectedPage = id
+	for pid, page in pairs(Pages) do page.Visible = (pid == id) end
+	for pid, info in pairs(NavItems) do
+		local on = (pid == id)
+		info.Button.BackgroundTransparency = on and 0 or 1
+		info.Button.BackgroundColor3 = Color3.fromRGB(46, 46, 51)
+		info.Button.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
+	end
+	Content.CanvasPosition = Vector2.zero
+end
+
+local function AddGroup(name)
+	navOrder += 1
+	local header = New("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = name, TextColor3 = MUTE,
+		Font = Enum.Font.Gotham, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = navOrder,
+	}, NavScroll)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingTop = UDim.new(0, 8) }, header)
+	local g = { header = header, items = {} }
+	table.insert(NavGroups, g)
+	return g
+end
+
+local function AddNav(group, id, icon, name, keywords)
+	navOrder += 1
+	local b = New("TextButton", {
+		Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = Color3.fromRGB(36, 36, 40), BackgroundTransparency = 1,
+		AutoButtonColor = false, Text = icon .. "   " .. name, TextColor3 = Color3.fromRGB(226, 226, 232),
+		Font = Enum.Font.GothamMedium, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = navOrder,
+	}, NavScroll)
+	Corner(b, 9)
+	New("UIPadding", { PaddingLeft = UDim.new(0, 12) }, b)
+	NavItems[id] = { Button = b }
+	table.insert(group.items, { id = id, button = b, search = string.lower(name .. " " .. keywords) })
+	b.MouseEnter:Connect(function()
+		if selectedPage ~= id then b.BackgroundTransparency = 0; b.BackgroundColor3 = Color3.fromRGB(36, 36, 40) end
+	end)
+	b.MouseLeave:Connect(function()
+		if selectedPage ~= id then b.BackgroundTransparency = 1 end
+	end)
+	b.MouseButton1Click:Connect(function() Switch(id) end)
+end
+
+local gPlayer = AddGroup("Player")
+local gWorld = AddGroup("World")
+local gHub = AddGroup("Hub")
+AddNav(gPlayer, "move", "⚡", "Movement", "speed jump sprint noclip walk run")
+AddNav(gPlayer, "fly", "🕊️", "Flight", "fly flight air")
+AddNav(gPlayer, "safe", "🛡️", "Survival", "god mode health heal")
+AddNav(gWorld, "world", "🌌", "Travel", "warp teleport polo world return")
+AddNav(gHub, "look", "🎨", "Appearance", "theme color accent rainbow")
+AddNav(gHub, "set", "⚙️", "Settings", "minimize exit hub close")
+
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local q = string.lower(SearchBox.Text)
+	local first
+	for _, g in ipairs(NavGroups) do
+		local any = false
+		for _, it in ipairs(g.items) do
+			local m = (q == "") or (string.find(it.search, q, 1, true) ~= nil)
+			it.button.Visible = m
+			if m then any = true; first = first or it.id end
+		end
+		g.header.Visible = any
+	end
+	if q ~= "" and first then Switch(first) end
 end)
 
-local function ApplyTheme(index)
-	ThemeIndex = index
-	Accent = ThemePalette[ThemeIndex].Accent
-	Soft = ThemePalette[ThemeIndex].Soft
+---------------------------------------------------------------------
+-- PAGES
+---------------------------------------------------------------------
+-- Movement
+local pMove = CreatePage("move")
+local lMove = CreateList(pMove)
+ui.ws = StepperRow(lMove, "Walk speed", "Base speed while walking.",
+	function() return tostring(WalkSpeed) end,
+	function(d)
+		WalkSpeed = math.clamp(WalkSpeed + d * 5, 0, 150)
+		statsManaged = true
+		ApplyStats()
+	end)
+ui.jp = StepperRow(lMove, "Jump power", "Higher values jump higher.",
+	function() return tostring(JumpPower) end,
+	function(d)
+		JumpPower = math.clamp(JumpPower + d * 15, 0, 350)
+		statsManaged = true
+		ApplyStats()
+	end)
+ui.sprint = ToggleRow(lMove, "Sprint", "Runs at 48 speed. Hold Left Shift to sprint once.", function(v)
+	sprintOn = v
+	statsManaged = true
+	ui.sprint.Set(v)
+	ApplyStats()
+end)
+ui.noclip = ToggleRow(lMove, "Noclip", "Walk through walls and objects.", function(v)
+	if v then StartNoclip() else StopNoclip() end
+end)
 
-	if not rainbowEnabled then MainStroke.Color = Accent end
-	Badge.BackgroundColor3 = Soft; BadgeStroke.Color = Accent; BadgeIcon.TextColor3 = Accent
-	Sub.TextColor3 = Accent; QuickThemeBtn.BackgroundColor3 = Soft; QuickStroke.Color = Accent
-	SideCard.BackgroundColor3 = Soft; SideCardStroke.Color = Accent
-	ThemeNameLabel.Text = "ACTIVE THEME: " .. ThemePalette[ThemeIndex].Name
-	ThemeNameLabel.TextColor3 = Accent
-	WorldStatus.TextColor3 = Accent
+local lReset = CreateList(pMove)
+local function ResetDefaults()
+	WalkSpeed, JumpPower, flySpeed = DEFAULT_WALK, DEFAULT_JUMP, DEFAULT_FLY
+	sprintOn = false
+	StopFly()
+	StopNoclip()
+	SetGod(false)
+	ApplyStats()
+	statsManaged = false
+	setUI("sprint", false)
+	ui.ws.Refresh(); ui.jp.Refresh(); ui.fs.Refresh()
+end
+ActionRow(lReset, "Reset defaults", "Speed 16, jump 50, everything off.", ResetDefaults, true)
 
-	for _, item in ipairs(PrimaryStrokes) do
-		item.Button.BackgroundColor3 = Soft
-		item.Stroke.Color = Accent
-	end
-	for _, info in pairs(TabButtons) do info.Bar.BackgroundColor3 = Accent end
-	for name, page in pairs(Pages) do if page.Visible then Switch(name) end end
+-- Flight
+local pFly = CreatePage("fly")
+local lFly = CreateList(pFly)
+ui.fly = ToggleRow(lFly, "Flight", "WASD to move, Space up, Ctrl down, Shift to boost.", function(v)
+	if v then StartFly() else StopFly() end
+end)
+ui.fs = StepperRow(lFly, "Fly speed", "Speed while flying.",
+	function() return tostring(flySpeed) end,
+	function(d) flySpeed = math.clamp(flySpeed + d * 10, 10, 250) end)
+
+-- Survival
+local pSafe = CreatePage("safe")
+local lSafe = CreateList(pSafe)
+ui.god = ToggleRow(lSafe, "God mode", "Heals you whenever you take damage. Client-side only.", function(v)
+	SetGod(v)
+end)
+
+-- Travel
+local pWorld = CreatePage("world")
+local lWorld = CreateList(pWorld)
+ActionRow(lWorld, "Warp to BY POLO World", "Tunnel into the sky arena. Your spot is saved.", WarpToPolo, true)
+ActionRow(lWorld, "Return to previous spot", "Warp back to where you left.", ReturnBack, false)
+
+-- Appearance
+local pLook = CreatePage("look")
+local lLook = CreateList(pLook)
+local accRow = CreateRow(lLook, "Accent color", "Changes buttons, switches and the logo.", false, 240)
+local swHolder = New("Frame", {
+	Size = UDim2.fromOffset(190, 28), Position = UDim2.new(1, -208, 0.5, -14), BackgroundTransparency = 1,
+}, accRow)
+New("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10),
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+}, swHolder)
+local swatches = {}
+for i, c in ipairs(Accents) do
+	local s = New("TextButton", {
+		Size = UDim2.fromOffset(26, 26), BackgroundColor3 = c, AutoButtonColor = false, Text = "", LayoutOrder = i,
+	}, swHolder)
+	Corner(s, 13)
+	local st = Stroke(s, Color3.new(1, 1, 1), 2, i == 1 and 0 or 1)
+	swatches[i] = st
+	s.MouseButton1Click:Connect(function()
+		SetAccent(c)
+		for j, strk in ipairs(swatches) do strk.Transparency = (j == i) and 0 or 1 end
+	end)
+end
+ui.rainbow = ToggleRow(lLook, "Rainbow border", "Animated rainbow outline around the hub.", function(v)
+	rainbowOn = v
+	MainGradient.Enabled = v
+	if not v then MainStroke.Color = Color3.fromRGB(48, 48, 54) end
+	ui.rainbow.Set(v)
+end)
+
+-- Settings
+local pSet = CreatePage("set")
+local lSet = CreateList(pSet)
+local Mini
+local function MinimizeHub()
+	Main.Visible = false
+	if Mini then Mini.Visible = true end
+end
+local function RestoreHub()
+	if Mini then Mini.Visible = false end
+	Main.Visible = true
+end
+local function ExitHub()
+	StopFly()
+	StopNoclip()
+	godEnabled = false
+	serverGod = false
+	ApplyClientGod(false)
+	ClearGodConns()
+	local remote = GetGodRemote()
+	if remote then pcall(function() remote:FireServer(false) end) end
+	WalkSpeed, JumpPower, sprintOn, sprintHeld = DEFAULT_WALK, DEFAULT_JUMP, false, false
+	ApplyStats()
+	statsManaged = false
+	if warpConn then warpConn:Disconnect(); warpConn = nil end
+	local _, _, hrp = Parts()
+	if hrp and warping then hrp.Anchored = false end
+	warping = false
+	if tunnelFolder then tunnelFolder:Destroy() end
+	if poloWorld then poloWorld:Destroy() end
+	for _, c in ipairs(allConns) do c:Disconnect() end
+	Gui:Destroy()
 end
 
-for i, palette in ipairs(ThemePalette) do
-	local dot = Instance.new("TextButton")
-	dot.Size = UDim2.fromOffset(34, 34)
-	dot.Position = UDim2.fromOffset((i - 1) * 44, 0)
-	dot.BackgroundColor3 = palette.Accent
-	dot.Text = ""
-	dot.AutoButtonColor = false
-	dot.Parent = SwatchRow
-	Corner(dot, 17)
-	Stroke(dot, Color3.new(1, 1, 1), 1.5, 0.55)
-	dot.MouseButton1Click:Connect(function() ApplyTheme(i) end)
-end
+ActionRow(lSet, "Minimize hub", "Collapse to a small button. RightShift also toggles the hub.", MinimizeHub, false)
+ActionRow(lSet, "Exit hub", "Turns everything off and removes the hub.", ExitHub, false)
 
-local function CycleTheme() ApplyTheme(ThemeIndex % #ThemePalette + 1) end
-ThemeButton.MouseButton1Click:Connect(CycleTheme)
-QuickThemeBtn.MouseButton1Click:Connect(CycleTheme)
-RainbowBtn.MouseButton1Click:Connect(function() SetRainbow(not rainbowEnabled) end)
-
-local SettingsCard = CreateCard(SettingsPage, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 230))
-Label(SettingsCard, "HUB SETTINGS", UDim2.fromOffset(18, 16), UDim2.fromOffset(320, 28), Color3.new(1, 1, 1), 18)
-local Minimize = Button(SettingsCard, "MINIMIZE HUB", UDim2.fromOffset(18, 64), UDim2.new(1, -36, 0, 46), false)
-local Exit = Button(SettingsCard, "EXIT HUB", UDim2.fromOffset(18, 120), UDim2.new(1, -36, 0, 46), false)
-Label(SettingsCard, "BY POLO  •  V3.10.2", UDim2.fromOffset(18, 182), UDim2.fromOffset(320, 26), Color3.fromRGB(165, 160, 200), 13)
-
-local function MinimizeHub() Main.Visible = false; Mini.Visible = true end
-local function RestoreHub() Mini.Visible = false; Main.Visible = true end
-
-Minimize.MouseButton1Click:Connect(MinimizeHub)
-MiniTop.MouseButton1Click:Connect(MinimizeHub)
-CloseTop.MouseButton1Click:Connect(MinimizeHub)
+---------------------------------------------------------------------
+-- MINI BUTTON, DRAGGING, INPUT
+---------------------------------------------------------------------
+Mini = New("TextButton", {
+	Name = "BYPOLO_MINI", Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, -23, 0, 14),
+	BackgroundColor3 = Accent, AutoButtonColor = false, Text = "P", TextColor3 = Color3.new(1, 1, 1),
+	Font = Enum.Font.GothamBold, TextSize = 18, Visible = false, ZIndex = 20,
+}, Gui)
+Corner(Mini, 23)
+OnAccent(function(c) Mini.BackgroundColor3 = c end)
 Mini.MouseButton1Click:Connect(RestoreHub)
 
-Exit.MouseButton1Click:Connect(function()
-	StopFly(); StopNoclip(); clearGodConns()
-	if rainbowConn then rainbowConn:Disconnect() end
-	if godRemoteConn then godRemoteConn:Disconnect() end
-	if poloWorldFolder then poloWorldFolder:Destroy() end
-	local tunnel = workspace:FindFirstChild("BY_POLO_WARP_TUNNEL")
-	if tunnel then tunnel:Destroy() end
-	Gui:Destroy()
-end)
+MinBtn.MouseButton1Click:Connect(MinimizeHub)
+CloseBtn.MouseButton1Click:Connect(ExitHub)
 
-local dragging, dragStart, startPosition
-Top.InputBegan:Connect(function(input)
+local dragging, dragStart, startPos
+TitleBar.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true; dragStart = input.Position; startPosition = Main.Position
+		dragging = true
+		dragStart = input.Position
+		startPos = Main.Position
 	end
 end)
-UIS.InputChanged:Connect(function(input)
+Track(UIS.InputChanged:Connect(function(input)
 	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local delta = input.Position - dragStart
-		Main.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X, startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+		local d = input.Position - dragStart
+		Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 	end
-end)
-UIS.InputEnded:Connect(function(input)
+end))
+Track(UIS.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 		dragging = false
 	end
-end)
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		sprintHeld = false
+		if statsManaged then ApplyStats() end
+	end
+end))
 
-Player.CharacterAdded:Connect(function()
-	StopFly(); StopNoclip()
+Track(UIS.InputBegan:Connect(function(input, gpe)
+	if gpe then return end
+	if input.KeyCode == TOGGLE_KEY then
+		if Main.Visible then MinimizeHub() else RestoreHub() end
+	elseif input.KeyCode == Enum.KeyCode.LeftShift then
+		sprintHeld = true
+		statsManaged = true
+		ApplyStats()
+	end
+end))
+
+Track(Player.CharacterAdded:Connect(function()
+	StopFly()
+	StopNoclip()
 	task.wait(0.5)
-	ApplyCharacterStats(); UpdateTelemetry()
-end)
+	if statsManaged then ApplyStats() end
+end))
 
-SetRainbow(true)
-Main.Size = UDim2.fromOffset(0, 0)
-TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = MAIN_SIZE }):Play()
-
-RefreshSpeedUI(); RefreshJumpUI(); syncGodUI(); Switch("PLAYER")
-print("BY POLO HUB V3.10.2 LOADED!")
+---------------------------------------------------------------------
+-- START
+---------------------------------------------------------------------
+ui.rainbow.Set(true)
+ui.ws.Refresh(); ui.jp.Refresh(); ui.fs.Refresh()
+SyncGodUI()
+Switch("move")
+print("BY POLO HUB V" .. VERSION .. " loaded. RightShift = hide / show")
