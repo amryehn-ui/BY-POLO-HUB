@@ -1,3 +1,6 @@
+if not game or not game.GetService then
+	error("BY_ORI_HUB requires a Roblox client environment.")
+end
 --[[
 	BY ORI HUB V5.7 — "By Ori889911 And Ori" (4K Crystal Edition)
 	Code-gate: get your code from the website, enter it here to unlock.
@@ -28,7 +31,7 @@ local PlayerGui    = Player:WaitForChild("PlayerGui")
 local INTERVAL = 60
 
 local function CalcCode(seed)
-	local v = (seed * 1664525 + 1013904223) % (2^32)
+	local v = (seed * 1664525 + 1013904223) % (4294967296)
 	return string.format("%06d", v % 1000000)
 end
 
@@ -1003,15 +1006,14 @@ local function LaunchHub()
 				local ok, res = pcall(function() return req({ Url = url, Method = "GET" }) end)
 				if ok and type(res) == "table" then body = res.Body or res.body end
 			end
-			if type(body) ~= "string" or body == "" then
-				local ok, res = pcall(function() return game:HttpGet(url) end)
-				if ok and type(res) == "string" then body = res end
-			end
-			if type(body) ~= "string" or body == "" then
-				local ok, res = pcall(function() return HttpService:GetAsync(url) end)
+			if (type(body) ~= "string" or body == "") and game and game.HttpGet then
+				local ok, res = pcall(function() return game:HttpGet(url, true) end)
+				if not ok then ok, res = pcall(function() return game:HttpGet(url) end) end
 				if ok and type(res) == "string" then body = res end
 			end
 			if type(body) ~= "string" or body == "" then return nil end
+			local trimmed = string.match(body, "^%s*(.-)%s*$") or ""
+			if string.sub(trimmed, 1, 1) == "<" then return nil end
 			return body
 		end
 
@@ -1021,7 +1023,7 @@ local function LaunchHub()
 			local body = HttpGetAny(url)
 			if not body then return nil end
 			local ok, decoded = pcall(function() return HttpService:JSONDecode(body) end)
-			if ok and type(decoded) == "table" then return decoded end
+			if ok and type(decoded) == "table" and type(decoded.data) == "table" then return decoded end
 			return nil
 		end
 
@@ -2223,5 +2225,4 @@ local function LaunchHub()
 			end
 		end))
 
-		Track(Players.PlayerAdded:Connect(function() if not exited and activeTab == "Players" then RenderMain() end end))
-		Track(Players.PlayerRemoving:Connect(function() if not exited and activeTab == "Players" then task.delay(0.1, function() if not exited and activeTab == "
+		Track(Players.PlayerAdded:Connect(function() if not exited and activeTab == "Pl
