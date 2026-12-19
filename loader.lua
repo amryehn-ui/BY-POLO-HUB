@@ -1129,6 +1129,7 @@ local function LaunchHub()
 
 		local function IsEnemy(plr)
 			if plr == Player then return false end
+			if plr.TeamColor and Player.TeamColor and plr.TeamColor == Player.TeamColor and not plr.Neutral then return false end
 			local mt, ot = Player.Team, plr.Team
 			if mt and ot and mt == ot then return false end
 			return true
@@ -1138,16 +1139,20 @@ local function LaunchHub()
 			local char = plr.Character
 			if not char then return nil, nil end
 			local hum = char:FindFirstChildOfClass("Humanoid")
-			if not hum or hum.Health <= 0 then return nil, nil end
-			local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health <= 0 then return nil, nil end
+			local head = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart")
 			return head, char
 		end
 
 		local function RayVisible(fromPos, targetPos, targetChar)
 			if not targetChar then return false end
-			rayParams.FilterDescendantsInstances = { Player.Character or workspace }
+			local ignoreList = {}
+			if Player.Character then table.insert(ignoreList, Player.Character) end
+			local cam = workspace.CurrentCamera
+			if cam then table.insert(ignoreList, cam) end
+			rayParams.FilterDescendantsInstances = ignoreList
 			local delta = targetPos - fromPos
-			if delta.Magnitude < 1 then return true end
+			if delta.Magnitude < 2 then return true end
 			local hit = workspace:Raycast(fromPos, delta, rayParams)
 			if not hit then return true end
 			return hit.Instance ~= nil and hit.Instance:IsDescendantOf(targetChar)
@@ -1164,12 +1169,13 @@ local function LaunchHub()
 				if IsEnemy(plr) then
 					local head, char = GetHead(plr)
 					if head then
-						local vp, onScreen = cam:WorldToViewportPoint(head.Position)
-						if onScreen and vp.Z > 0 then
+						local vp = cam:WorldToViewportPoint(head.Position)
+						if vp.Z > 0 then
 							local sp = Vector2.new(vp.X, vp.Y)
 							local d = (sp - center).Magnitude
-							if d <= radius and RayVisible(cam.CFrame.Position, head.Position, char) then
-								local score = d + vp.Z * 0.01
+							if d <= radius then
+								local visBonus = RayVisible(cam.CFrame.Position, head.Position, char) and 0 or 120
+								local score = d + vp.Z * 0.01 + visBonus
 								if score < bestScore then
 									bestScore = score
 									best = plr
@@ -1226,7 +1232,7 @@ local function LaunchHub()
 		-- is what made the old aimbot do nothing.
 		local AIM_STEP = "ORI_AimAssistStep"
 		pcall(function() RunService:UnbindFromRenderStep(AIM_STEP) end)
-		pcall(RunService.BindToRenderStep, RunService, AIM_STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
+		pcall(RunService.BindToRenderStep, RunService, AIM_STEP, Enum.RenderPriority.Last.Value, function(dt)
 			if exited or not aimOn then
 				lockOn = false
 				aimTarget = nil
@@ -1234,7 +1240,17 @@ local function LaunchHub()
 				return
 			end
 
-			FovStroke.Transparency = 0.15 + math.sin(os.clock() * 2.4) * 0.1
+			if FovGui and not FovGui.Parent then
+				pcall(function() FovGui.Parent = CoreGui end)
+				if not FovGui.Parent then FovGui.Parent = PlayerGui end
+			end
+			if FovCircle then
+				FovCircle.Visible = (hubOpen and not minimized and aimOn)
+				FovCircle.Size = UDim2.fromOffset(fovSize, fovSize)
+				FovCircle.Position = UDim2.fromScale(0.5, 0.5)
+			end
+			FovStroke.Transparency = 0.12 + math.sin(os.clock() * 2.4) * 0.08
+			FovStroke.Thickness = 2.2
 			FovStroke.Color = lockOn and Accent or Color3.new(1, 1, 1)
 
 			local cam = workspace.CurrentCamera
@@ -1272,10 +1288,11 @@ local function LaunchHub()
 			if not head then lockOn = false; aimTarget = nil; return end
 			lockOn = true
 
-			-- frame-rate independent smoothing (same feel at 30 / 60 / 144 fps)
+			-- frame-rate independent smoothing scaled by hitChance
 			local desired = CFrame.lookAt(cam.CFrame.Position, head.Position)
-			local alpha = 1 - math.exp(-16 * math.min(dt, 0.1))
-			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(alpha, 0, 1))
+			local strength = math.clamp(hitChance / 100, 0.05, 1)
+			local alpha = 1 - math.exp(-(8 + strength * 24) * math.min(dt, 0.1))
+			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(alpha * strength + alpha * 0.25, 0, 1))
 
 			-- optional auto fire: steady shots while the lock holds
 			if autoFire then
@@ -1367,6 +1384,15 @@ local function LaunchHub()
 			}, parent)
 		end
 
+		local FovGui = New("ScreenGui", {
+			Name = "BY_ORI_FOV_GUI",
+			ResetOnSpawn = false,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+			IgnoreGuiInset = true,
+			DisplayOrder = 1000,
+		}, PlayerGui)
+		pcall(function() FovGui.Parent = CoreGui end)
+
 		local Gui = New("ScreenGui", {
 			Name = "BY_ORI_HUB",
 			ResetOnSpawn = false,
@@ -1383,7 +1409,7 @@ local function LaunchHub()
 			BorderSizePixel = 0,
 			Visible = false,
 			ZIndex = 60,
-		}, Gui)
+		}, FovGui)
 		Corner(FovCircle, 999)
 		local FovStroke = Stroke(FovCircle, Color3.new(1, 1, 1), 1.6, 0.15)
 		local FovFill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.97, BorderSizePixel = 0, ZIndex = 59 }, FovCircle)
@@ -2075,7 +2101,14 @@ local function LaunchHub()
 
 		function MinimizeHub()
 			minimized = true
-			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.fromOffset(866, 70); Shadow.Position = UDim2.new(Frame.Position.X.Scale, Frame.Position.X.Offset, Frame.Position.Y.Scale, Frame.Position.Y.Offset + 12) end
+			Frame.AnchorPoint = Vector2.new(0.5, 0)
+			Frame.Position = UDim2.new(0.5, 0, 0, 14)
+			Frame.Size = UDim2.fromOffset(866, 70)
+			if Shadow then
+				Shadow.AnchorPoint = Vector2.new(0.5, 0)
+				Shadow.Position = UDim2.new(0.5, 0, 0, 26)
+				Shadow.Size = UDim2.fromOffset(866, 70)
+			end
 			Body.Visible = false
 			if FovCircle then FovCircle.Visible = false end
 		end
@@ -2083,7 +2116,15 @@ local function LaunchHub()
 		function RestoreHub()
 			minimized = false; hubOpen = true
 			Launcher.Visible = false
-			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = false; Shadow.Size = UDim2.fromOffset(866, 562); Shadow.Position = UDim2.new(Frame.Position.X.Scale, Frame.Position.X.Offset, Frame.Position.Y.Scale, Frame.Position.Y.Offset + 12) end
+			Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+			Frame.Position = UDim2.fromScale(0.5, 0.5)
+			Frame.Size = UDim2.fromOffset(866, 562)
+			if Shadow then
+				Shadow.Visible = false
+				Shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+				Shadow.Position = UDim2.new(0.5, 0, 0.5, 12)
+				Shadow.Size = UDim2.fromOffset(866, 562)
+			end
 			Frame.Visible = true
 			Body.Visible = true
 			if FovCircle then FovCircle.Visible = aimOn end
