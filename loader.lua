@@ -1412,18 +1412,15 @@ local function LaunchHub()
 		local LauncherGrad = New("UIGradient", { Color = ColorSequence.new(Theme.a, Theme.b), Rotation = 135 }, Launcher)
 
 		
-		local Shadow = New("ImageLabel", {
+		local Shadow = New("Frame", {
 			Name = "Shadow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, 12),
-			Size = UDim2.new(0, 932, 0, 628),
+			Size = UDim2.new(0, 866, 0, 562),
 			BackgroundTransparency = 1,
-			Image = "rbxassetid://6014261993",
-			ImageColor3 = Color3.new(0, 0, 0),
-			ImageTransparency = 0.48,
-			ScaleType = Enum.ScaleType.Slice,
-			SliceCenter = Rect.new(49, 49, 450, 450),
+			BorderSizePixel = 0,
 			Active = false,
+			Visible = false,
 			ZIndex = 3,
 		}, Gui)
 
@@ -1635,19 +1632,23 @@ local function LaunchHub()
 
 		-- Dragging
 		do
-			local dragging, dragStart, startPos = false, nil, nil
+			local dragging, dragStart, startPos, shadowStartPos = false, nil, nil, nil
 			Head.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					local okM, overM = pcall(function() return MinBtn:IsMouseOver() end)
 					local okC, overC = pcall(function() return CloseBtn:IsMouseOver() end)
 					if (okM and overM) or (okC and overC) then return end
 					dragging = true; dragStart = input.Position; startPos = Frame.Position
+					if Shadow then shadowStartPos = Shadow.Position end
 				end
 			end)
 			Track(UIS.InputChanged:Connect(function(input)
 				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 					local d = input.Position - dragStart
 					Frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+					if Shadow and shadowStartPos then
+						Shadow.Position = UDim2.new(shadowStartPos.X.Scale, shadowStartPos.X.Offset + d.X, shadowStartPos.Y.Scale, shadowStartPos.Y.Offset + d.Y)
+					end
 				end
 			end))
 			Track(UIS.InputEnded:Connect(function(input)
@@ -2074,7 +2075,7 @@ local function LaunchHub()
 
 		function MinimizeHub()
 			minimized = true
-			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.fromOffset(932, 136) end
+			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.fromOffset(866, 70); Shadow.Position = UDim2.new(Frame.Position.X.Scale, Frame.Position.X.Offset, Frame.Position.Y.Scale, Frame.Position.Y.Offset + 12) end
 			Body.Visible = false
 			if FovCircle then FovCircle.Visible = false end
 		end
@@ -2082,7 +2083,7 @@ local function LaunchHub()
 		function RestoreHub()
 			minimized = false; hubOpen = true
 			Launcher.Visible = false
-			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = true; Shadow.Size = UDim2.fromOffset(932, 628) end
+			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = false; Shadow.Size = UDim2.fromOffset(866, 562); Shadow.Position = UDim2.new(Frame.Position.X.Scale, Frame.Position.X.Offset, Frame.Position.Y.Scale, Frame.Position.Y.Offset + 12) end
 			Frame.Visible = true
 			Body.Visible = true
 			if FovCircle then FovCircle.Visible = aimOn end
