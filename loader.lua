@@ -1349,13 +1349,13 @@ local function LaunchHub()
 
 		local function SetAimbot(v)
 			aimOn = v and true or false
-			FovCircle.Visible = aimOn
+			if FovCircle then FovCircle.Visible = aimOn end
 			if not aimOn then lockOn = false; aimTarget = nil end
 		end
 
 		local function SetFov(px)
 			fovSize = math.clamp(math.floor(px), 80, 700)
-			FovCircle.Size = UDim2.fromOffset(fovSize, fovSize)
+			if FovCircle then FovCircle.Size = UDim2.fromOffset(fovSize, fovSize) end
 		end
 
 		local function SetHit(v)
@@ -1677,7 +1677,9 @@ local function LaunchHub()
 			local dragging, dragStart, startPos = false, nil, nil
 			Head.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					if MinBtn:IsMouseOver() or CloseBtn:IsMouseOver() then return end
+					local okM, overM = pcall(function() return MinBtn:IsMouseOver() end)
+					local okC, overC = pcall(function() return CloseBtn:IsMouseOver() end)
+					if (okM and overM) or (okC and overC) then return end
 					dragging = true; dragStart = input.Position; startPos = Frame.Position
 				end
 			end)
@@ -1791,7 +1793,7 @@ local function LaunchHub()
 		local toastToken = 0
 		local function Say(msg)
 			if not notifOn then return end
-			toastToken += 1
+			toastToken = toastToken + 1
 			local my = toastToken
 			ToastLbl.Text = tostring(msg)
 			Toast.Visible = true
@@ -2222,10 +2224,4 @@ local function LaunchHub()
 		end))
 
 		Track(Players.PlayerAdded:Connect(function() if not exited and activeTab == "Players" then RenderMain() end end))
-		Track(Players.PlayerRemoving:Connect(function() if not exited and activeTab == "Players" then task.delay(0.1, function() if not exited and activeTab == "Players" then RenderMain() end end) end end))
-
-		ApplyTheme()
-		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
-		SyncGodUI()
-		print("BY ORI HUB V5.7 NEW UI LOADED!")
-	end
+		Track(Players.PlayerRemoving:Connect(function() if not exited and activeTab == "Players" then task.delay(0.1, function() if not exited and activeTab == "
