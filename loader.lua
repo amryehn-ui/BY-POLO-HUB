@@ -1450,6 +1450,21 @@ local function LaunchHub()
 		Corner(Launcher, 20)
 		local LauncherGrad = New("UIGradient", { Color = ColorSequence.new(Theme.a, Theme.b), Rotation = 135 }, Launcher)
 
+		
+		local Shadow = New("ImageLabel", {
+			Name = "Shadow",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 10),
+			Size = UDim2.new(1, 74, 1, 74),
+			BackgroundTransparency = 1,
+			Image = "rbxassetid://6014261993",
+			ImageColor3 = Color3.new(0, 0, 0),
+			ImageTransparency = 0.42,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(49, 49, 450, 450),
+			ZIndex = 4,
+		}, Gui)
+
 		local Frame = New("Frame", {
 			Name = "Frame",
 			Size = UDim2.fromOffset(866, 562),
@@ -1599,6 +1614,24 @@ local function LaunchHub()
 		end
 
 		-- Header (64px)
+		
+		local GlassHighlight = New("Frame", {
+			Name = "GlassHighlight",
+			Size = UDim2.new(1, 0, 0, 96),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.975,
+			BorderSizePixel = 0,
+			ZIndex = 9,
+		}, Win)
+		New("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.85),
+				NumberSequenceKeypoint.new(0.6, 0.96),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, GlassHighlight)
+
 		local Head = New("Frame", {
 			Name = "Head",
 			Size = UDim2.new(1, 0, 0, 64),
@@ -1615,7 +1648,7 @@ local function LaunchHub()
 		New("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "P", Font = Enum.Font.GothamBold, TextSize = 17, TextColor3 = Color3.new(1, 1, 1), ZIndex = 14 }, Logo)
 
 		New("TextLabel", { Size = UDim2.new(1, -180, 0, 22), Position = UDim2.fromOffset(74, 12), BackgroundTransparency = 1, Text = "By Ori889911 And Ori", Font = Enum.Font.GothamBold, TextSize = 16, TextColor3 = Color3.fromRGB(245, 246, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13 }, Head)
-		New("TextLabel", { Size = UDim2.new(1, -180, 0, 16), Position = UDim2.fromOffset(74, 34), BackgroundTransparency = 1, Text = "Version " .. VERSION, Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = Color3.fromRGB(154, 161, 189), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13 }, Head)
+		New("TextLabel", { Size = UDim2.new(1, -180, 0, 16), Position = UDim2.fromOffset(74, 34), BackgroundTransparency = 1, Text = "Version " .. VERSION .. "  ·  4K Crystal Edition", Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = Color3.fromRGB(154, 161, 189), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13 }, Head)
 
 		local function MakeHeadBtn(txt, xOff, isClose)
 			local b = New("TextButton", {
@@ -2076,7 +2109,7 @@ local function LaunchHub()
 
 		function MinimizeHub()
 			minimized = true
-			Frame.Size = UDim2.fromOffset(866, 70)
+			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.new(0, 940, 0, 144) end
 			Body.Visible = false
 			if FovCircle then FovCircle.Visible = false end
 		end
@@ -2084,7 +2117,7 @@ local function LaunchHub()
 		function RestoreHub()
 			minimized = false; hubOpen = true
 			Launcher.Visible = false
-			Frame.Size = UDim2.fromOffset(866, 562)
+			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = true; Shadow.Size = UDim2.new(1, 74, 1, 74) end
 			Frame.Visible = true
 			Body.Visible = true
 			if FovCircle then FovCircle.Visible = aimOn end
@@ -2120,6 +2153,7 @@ local function LaunchHub()
 		CloseBtn.MouseButton1Click:Connect(function()
 			hubOpen = false
 			Frame.Visible = false
+			if Shadow then Shadow.Visible = false end
 			if FovCircle then FovCircle.Visible = false end
 			Launcher.Visible = true
 			Say("Tap P to reopen")
@@ -2153,7 +2187,7 @@ local function LaunchHub()
 					sf.meteorIn = sf.meteorIn - dt
 					if sf.meteorIn <= 0 then
 						sf.meteorIn = sf.rng:NextNumber(5, 11)
-						local m = New("Frame", { Size = UDim2.fromOffset(140, 2), Position = UDim2.fromOffset(-150, sf.rng:NextNumber(20, sf.h * 0.5)), Rotation = 25, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 9 }, sf.metHolder)
+						local m = New("Frame", { Size = UDim2.fromOffset(190, 2.5), Position = UDim2.fromOffset(-180, sf.rng:NextNumber(16, sf.h * 0.55)), Rotation = 24, BackgroundColor3 = Color3.fromRGB(220, 235, 255), BorderSizePixel = 0, ZIndex = 9 }, sf.metHolder); Corner(m, 2)
 						New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }) }, m)
 						table.insert(sf.meteors, { f = m, x = -150, y = m.Position.Y.Offset, life = 0 })
 					end
@@ -2196,23 +2230,4 @@ local function LaunchHub()
 end
 
 local function TryUnlock()
-	local val = string.gsub(InputBox.Text, "%s+", "")
-	if ValidCode(val) then
-		LaunchHub()
-	else
-		ErrLbl.Text = "❌  Wrong code — check the site"
-		InputStroke.Color = Color3.fromRGB(240,71,71)
-		InputStroke.Transparency = 0.1
-		task.spawn(ShakeCard)
-		task.delay(2.2, function()
-			ErrLbl.Text = ""
-			InputStroke.Color = Color3.fromRGB(88,101,242)
-			InputStroke.Transparency = 0.5
-		end)
-	end
-end
-
-BtnClick.MouseButton1Click:Connect(TryUnlock)
-InputBox:GetPropertyChangedSignal("Text"):Connect(function()
-	if #string.gsub(InputBox.Text, "%s+", "") == 6 then TryUnlock() end
-end)
+	local val = string.gsub
