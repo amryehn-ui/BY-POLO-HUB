@@ -1454,15 +1454,16 @@ local function LaunchHub()
 		local Shadow = New("ImageLabel", {
 			Name = "Shadow",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 10),
-			Size = UDim2.new(1, 74, 1, 74),
+			Position = UDim2.new(0.5, 0, 0.5, 12),
+			Size = UDim2.new(0, 932, 0, 628),
 			BackgroundTransparency = 1,
 			Image = "rbxassetid://6014261993",
 			ImageColor3 = Color3.new(0, 0, 0),
-			ImageTransparency = 0.42,
+			ImageTransparency = 0.48,
 			ScaleType = Enum.ScaleType.Slice,
 			SliceCenter = Rect.new(49, 49, 450, 450),
-			ZIndex = 4,
+			Active = false,
+			ZIndex = 3,
 		}, Gui)
 
 		local Frame = New("Frame", {
@@ -1617,17 +1618,18 @@ local function LaunchHub()
 		
 		local GlassHighlight = New("Frame", {
 			Name = "GlassHighlight",
-			Size = UDim2.new(1, 0, 0, 96),
+			Size = UDim2.new(1, 0, 0, 88),
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 0.975,
 			BorderSizePixel = 0,
-			ZIndex = 9,
+			Active = false,
+			ZIndex = 8,
 		}, Win)
 		New("UIGradient", {
 			Rotation = 90,
 			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.85),
-				NumberSequenceKeypoint.new(0.6, 0.96),
+				NumberSequenceKeypoint.new(0, 0.86),
+				NumberSequenceKeypoint.new(0.65, 0.97),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
 		}, GlassHighlight)
@@ -2109,7 +2111,7 @@ local function LaunchHub()
 
 		function MinimizeHub()
 			minimized = true
-			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.new(0, 940, 0, 144) end
+			Frame.Size = UDim2.fromOffset(866, 70); if Shadow then Shadow.Size = UDim2.fromOffset(932, 136) end
 			Body.Visible = false
 			if FovCircle then FovCircle.Visible = false end
 		end
@@ -2117,7 +2119,7 @@ local function LaunchHub()
 		function RestoreHub()
 			minimized = false; hubOpen = true
 			Launcher.Visible = false
-			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = true; Shadow.Size = UDim2.new(1, 74, 1, 74) end
+			Frame.Size = UDim2.fromOffset(866, 562); if Shadow then Shadow.Visible = true; Shadow.Size = UDim2.fromOffset(932, 628) end
 			Frame.Visible = true
 			Body.Visible = true
 			if FovCircle then FovCircle.Visible = aimOn end
@@ -2187,9 +2189,9 @@ local function LaunchHub()
 					sf.meteorIn = sf.meteorIn - dt
 					if sf.meteorIn <= 0 then
 						sf.meteorIn = sf.rng:NextNumber(5, 11)
-						local m = New("Frame", { Size = UDim2.fromOffset(190, 2.5), Position = UDim2.fromOffset(-180, sf.rng:NextNumber(16, sf.h * 0.55)), Rotation = 24, BackgroundColor3 = Color3.fromRGB(220, 235, 255), BorderSizePixel = 0, ZIndex = 9 }, sf.metHolder); Corner(m, 2)
+						local m = New("Frame", { Size = UDim2.fromOffset(180, 2), Position = UDim2.fromOffset(-180, sf.rng:NextNumber(20, sf.h * 0.5)), Rotation = 25, BackgroundColor3 = Color3.fromRGB(220, 235, 255), BorderSizePixel = 0, Active = false, ZIndex = 9 }, sf.metHolder); Corner(m, 2)
 						New("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }) }, m)
-						table.insert(sf.meteors, { f = m, x = -150, y = m.Position.Y.Offset, life = 0 })
+						table.insert(sf.meteors, { f = m, x = -180, y = m.Position.Y.Offset, life = 0 })
 					end
 					for i = #sf.meteors, 1, -1 do
 						local mm = sf.meteors[i]
@@ -2226,8 +2228,4 @@ local function LaunchHub()
 		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
 		SyncGodUI()
 		print("BY ORI HUB V5.7 NEW UI LOADED!")
-	end)
-end
-
-local function TryUnlock()
-	local val = string.gsub
+	end
