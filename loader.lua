@@ -327,68 +327,25 @@ local function LaunchHub()
 			return c
 		end
 
-		local Themes = {
-			{ id="glass",  name="Midnight Glass", bg=Color3.fromRGB(13,14,19),  title=Color3.fromRGB(18,19,26),  side=Color3.fromRGB(17,18,25),  content=Color3.fromRGB(20,21,29),  row=Color3.fromRGB(32,34,45),  rowHover=Color3.fromRGB(45,48,62),  off=Color3.fromRGB(74,78,94),   text=Color3.fromRGB(247,249,253), mute=Color3.fromRGB(160,166,184), line=Color3.fromRGB(255,255,255), accent=Color3.fromRGB(94,110,255),  deco="sheen"  },
-			{ id="galaxy", name="Galaxy",         bg=Color3.fromRGB(4,5,11),     title=Color3.fromRGB(6,7,15),    side=Color3.fromRGB(5,6,13),    content=Color3.fromRGB(7,8,17),    row=Color3.fromRGB(14,15,30),  rowHover=Color3.fromRGB(24,26,48),   off=Color3.fromRGB(56,58,94),   text=Color3.fromRGB(244,245,255), mute=Color3.fromRGB(144,148,196), line=Color3.fromRGB(214,220,255), accent=Color3.fromRGB(150,95,255),  deco="stars"  },
-			{ id="aurora", name="Aurora",         bg=Color3.fromRGB(6,16,18),    title=Color3.fromRGB(8,21,23),   side=Color3.fromRGB(7,19,21),   content=Color3.fromRGB(10,23,26),  row=Color3.fromRGB(18,38,42),  rowHover=Color3.fromRGB(26,51,56),   off=Color3.fromRGB(60,88,92),   text=Color3.fromRGB(239,253,251), mute=Color3.fromRGB(146,190,186), line=Color3.fromRGB(226,255,250), accent=Color3.fromRGB(0,225,178),   deco="aurora" },
-			{ id="sunset", name="Sunset",         bg=Color3.fromRGB(21,12,16),   title=Color3.fromRGB(27,15,20),  side=Color3.fromRGB(25,14,19),  content=Color3.fromRGB(29,16,22),  row=Color3.fromRGB(47,28,35),  rowHover=Color3.fromRGB(62,38,46),   off=Color3.fromRGB(98,72,79),   text=Color3.fromRGB(255,247,243), mute=Color3.fromRGB(212,176,170), line=Color3.fromRGB(255,235,225), accent=Color3.fromRGB(255,128,66),  deco="sunset" },
-			{ id="neon",   name="Cyber Neon",     bg=Color3.fromRGB(4,6,8),      title=Color3.fromRGB(6,9,12),    side=Color3.fromRGB(5,8,10),    content=Color3.fromRGB(7,10,13),   row=Color3.fromRGB(14,20,24),  rowHover=Color3.fromRGB(22,33,39),   off=Color3.fromRGB(58,76,84),   text=Color3.fromRGB(235,255,253), mute=Color3.fromRGB(136,174,176), line=Color3.fromRGB(230,255,255), accent=Color3.fromRGB(0,255,205),   deco="grid"   },
-		}
-
-		local Theme = Themes[1]
-		local themeIdx = 1
-		local themeBindings = {}
-		local Accent = Theme.accent
 		local accentUpdaters = {}
-		local decoFrame
-		local decoUpdaters = {}
-		local BuildDeco, PaintBorder, designBtns, ApplyTheme
-		local StopStarField, UpdateStarField
-		local popButtons = {}
-		local RainbowSeq = ColorSequence.new({
-			ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 60, 140)),
-			ColorSequenceKeypoint.new(0.20, Color3.fromRGB(255, 175, 45)),
-			ColorSequenceKeypoint.new(0.40, Color3.fromRGB(60, 255, 175)),
-			ColorSequenceKeypoint.new(0.60, Color3.fromRGB(0, 195, 255)),
-			ColorSequenceKeypoint.new(0.80, Color3.fromRGB(165, 80, 255)),
-			ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 60, 140)),
-		})
-		local rainbowOn = true
-
+		local Accent = Color3.fromRGB(138, 79, 224)
 		local function OnAccent(fn) table.insert(accentUpdaters, fn); fn(Accent) end
 		local function SetAccent(c) Accent = c; for _, fn in ipairs(accentUpdaters) do fn(c) end end
 
 		local function New(class, props, parent)
 			local o = Instance.new(class)
-			local bind = props.__theme
-			if bind then props.__theme = nil end
 			for k, v in pairs(props) do o[k] = v end
-			if bind then
-				for prop, key in pairs(bind) do
-					table.insert(themeBindings, { obj = o, prop = prop, key = key })
-					pcall(function() o[prop] = Theme[key] end)
-				end
-			end
 			if parent then o.Parent = parent end
 			return o
 		end
-
 		local function Corner(parent, r) return New("UICorner", { CornerRadius = UDim.new(0, r) }, parent) end
-
 		local function Stroke(parent, col, thickness, transparency)
-			local st = New("UIStroke", { Thickness = thickness or 1, Transparency = transparency or 0, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, parent)
-			if type(col) == "string" then
-				table.insert(themeBindings, { obj = st, prop = "Color", key = col })
-				st.Color = Theme[col]
-			else st.Color = col end
-			return st
-		end
-
-		local function AddGlassSheen(parent, alphaTop, alphaBottom)
-			local sheen = New("Frame", { Name = "GlassSheen", Size = UDim2.fromScale(1,1), BackgroundColor3 = Color3.new(1,1,1), BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = (parent.ZIndex or 1) + 1 }, parent)
-			Corner(sheen, 12)
-			New("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alphaTop or 0.84), NumberSequenceKeypoint.new(0.45, 0.96), NumberSequenceKeypoint.new(1, alphaBottom or 1) }) }, sheen)
-			return sheen
+			return New("UIStroke", {
+				Color = col,
+				Thickness = thickness or 1,
+				Transparency = transparency or 0,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}, parent)
 		end
 
 		local function Parts()
@@ -857,7 +814,7 @@ local function LaunchHub()
 			if oriWorld and oriWorld.Parent then return end
 			oriWorld = New("Folder", { Name = "BY_ORI_WORLD" }, workspace)
 			New("Part", { Name = "OriFloor", Size = Vector3.new(180,4,180), Position = oriSpawn.Position - Vector3.new(0,4,0), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromRGB(24,16,48) }, oriWorld)
-			New("Part", { Name = "OriRing", Size = Vector3.new(120,1,120), Position = oriSpawn.Position - Vector3.new(0,1.8,0), Anchored = true, CanCollide = false, Material = Enum.Material.ForceField, Color = Theme.accent }, oriWorld)
+			New("Part", { Name = "OriRing", Size = Vector3.new(120,1,120), Position = oriSpawn.Position - Vector3.new(0,1.8,0), Anchored = true, CanCollide = false, Material = Enum.Material.ForceField, Color = Theme.a }, oriWorld)
 			for i = 1, 6 do
 				local a = (i/6)*math.pi*2
 				New("Part", { Name = "Pillar", Size = Vector3.new(5,42,5), Position = oriSpawn.Position + Vector3.new(math.cos(a)*56,19,math.sin(a)*56), Anchored = true, Material = Enum.Material.Neon, Color = Color3.fromHSV((i-1)/6,0.75,1) }, oriWorld)
@@ -1164,25 +1121,6 @@ local function LaunchHub()
 		-- SHOOTERS: FOV CIRCLE + CAMERA-ONLY AIM ASSIST
 		-- client side only (camera + GUI) — never fires server remotes
 		-- ══════════════════════════════════════════════════════════
-		local FovCircle = New("Frame", {
-			Name = "ORI_FOV",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(fovSize, fovSize),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			Visible = false,
-			ZIndex = 60,
-		}, Gui)
-		Corner(FovCircle, 999)
-		local FovStroke = Stroke(FovCircle, Color3.new(1, 1, 1), 1.6, 0.15)
-		local FovFill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.97, BorderSizePixel = 0, ZIndex = 59 }, FovCircle)
-		Corner(FovFill, 999)
-		OnAccent(function(c) FovFill.BackgroundColor3 = c end)
-		local FovDot = New("Frame", { Size = UDim2.fromOffset(5, 5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 61 }, FovCircle)
-		Corner(FovDot, 3)
-		OnAccent(function(c) FovDot.BackgroundColor3 = c end)
-
 		local rayParams = RaycastParams.new()
 		rayParams.FilterType = Enum.RaycastFilterType.Exclude
 		rayParams.IgnoreWater = true
@@ -1435,6 +1373,27 @@ local function LaunchHub()
 			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 			IgnoreGuiInset = true,
 		}, PlayerGui)
+
+		local FovCircle = New("Frame", {
+			Name = "ORI_FOV",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(fovSize, fovSize),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 60,
+		}, Gui)
+		Corner(FovCircle, 999)
+		local FovStroke = Stroke(FovCircle, Color3.new(1, 1, 1), 1.6, 0.15)
+		local FovFill = New("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.97, BorderSizePixel = 0, ZIndex = 59 }, FovCircle)
+		Corner(FovFill, 999)
+		OnAccent(function(c) FovFill.BackgroundColor3 = c end)
+		local FovDot = New("Frame", { Size = UDim2.fromOffset(5, 5), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = 61 }, FovCircle)
+		Corner(FovDot, 3)
+		OnAccent(function(c) FovDot.BackgroundColor3 = c end)
+
+
 
 		local Launcher = New("TextButton", {
 			Name = "Launcher",
@@ -2225,4 +2184,34 @@ local function LaunchHub()
 			end
 		end))
 
-		Track(Players.PlayerAdded:Connect(function() if not exited and activeTab == "Pl
+		Track(Players.PlayerAdded:Connect(function() if not exited and activeTab == "Players" then RenderMain() end end))
+		Track(Players.PlayerRemoving:Connect(function() if not exited and activeTab == "Players" then task.delay(0.1, function() if not exited and activeTab == "Players" then RenderMain() end end) end end))
+
+		ApplyTheme()
+		if privateMode then SetPrivateMode(true) else UpdatePrivateDesc() end
+		SyncGodUI()
+		print("BY ORI HUB V5.7 NEW UI LOADED!")
+	end)
+end
+
+local function TryUnlock()
+	local val = string.gsub(InputBox.Text, "%s+", "")
+	if ValidCode(val) then
+		LaunchHub()
+	else
+		ErrLbl.Text = "❌  Wrong code — check the site"
+		InputStroke.Color = Color3.fromRGB(240,71,71)
+		InputStroke.Transparency = 0.1
+		task.spawn(ShakeCard)
+		task.delay(2.2, function()
+			ErrLbl.Text = ""
+			InputStroke.Color = Color3.fromRGB(88,101,242)
+			InputStroke.Transparency = 0.5
+		end)
+	end
+end
+
+BtnClick.MouseButton1Click:Connect(TryUnlock)
+InputBox:GetPropertyChangedSignal("Text"):Connect(function()
+	if #string.gsub(InputBox.Text, "%s+", "") == 6 then TryUnlock() end
+end)
